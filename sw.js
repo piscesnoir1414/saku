@@ -1,5 +1,5 @@
 // Revised artwork within release 1.1.1; keep the visible app version unchanged.
-const CACHE = 'saku-shell-1.1.1-art2';
+const CACHE = 'saku-shell-1.1.1-art3';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './domain.js', './storage.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon-48.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
