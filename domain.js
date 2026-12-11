@@ -1,0 +1,93 @@
+export const GROUPS = [
+  { id: 'needs', name: 'Kebutuhan pokok', percent: 50, icon: 'home', description: 'Untuk keseharian yang terjaga' },
+  { id: 'wants', name: 'Keinginan', percent: 30, icon: 'sparkles', description: 'Nikmati hal yang kamu suka' },
+  { id: 'savings', name: 'Tabungan & investasi', percent: 20, icon: 'plant', description: 'Bekal untuk hari mendatang' },
+];
+
+export const CATEGORIES = [
+  { id: 'food', group: 'needs', name: 'Makan & kebutuhan harian' },
+  { id: 'housing', group: 'needs', name: 'Tempat tinggal / sewa' },
+  { id: 'utilities', group: 'needs', name: 'Listrik, air & internet' },
+  { id: 'transport', group: 'needs', name: 'Transportasi' },
+  { id: 'health', group: 'needs', name: 'BPJS & kesehatan' },
+  { id: 'needs-other', group: 'needs', name: 'Kebutuhan pokok lainnya' },
+  { id: 'hangout', group: 'wants', name: 'Nongkrong & jajan' },
+  { id: 'hobby', group: 'wants', name: 'Belanja & hobi' },
+  { id: 'entertainment', group: 'wants', name: 'Hiburan & streaming' },
+  { id: 'holiday', group: 'wants', name: 'Liburan' },
+  { id: 'wants-other', group: 'wants', name: 'Keinginan lainnya' },
+  { id: 'emergency', group: 'savings', name: 'Dana darurat' },
+  { id: 'goal', group: 'savings', name: 'Tabungan tujuan khusus' },
+  { id: 'gold', group: 'savings', name: 'Emas' },
+  { id: 'mutual-fund', group: 'savings', name: 'Reksa dana' },
+  { id: 'bonds', group: 'savings', name: 'SBN' },
+  { id: 'savings-other', group: 'savings', name: 'Tabungan & investasi lainnya' },
+];
+
+export const MAX_AMOUNT = 1_000_000_000_000;
+export const MAX_TRANSACTIONS = 50_000;
+export const categoryOf = (id) => CATEGORIES.find(category => category.id === id);
+export const rupiah = (amount) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount).replace(/\u00a0/g, '');
+export const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value >= '1900-01-01' && value <= '9999-12-31';
+}
+
+export function validateTransaction(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Format transaksi tidak valid.');
+  if (typeof raw.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(raw.id)) throw new Error('ID transaksi tidak valid.');
+  if (!['income', 'expense'].includes(raw.type)) throw new Error('Jenis transaksi tidak valid.');
+  if (!Number.isSafeInteger(raw.amount) || raw.amount <= 0 || raw.amount > MAX_AMOUNT) throw new Error('Nominal harus berupa rupiah bulat, lebih dari 0, maksimal Rp1 triliun.');
+  if (!validDate(raw.date)) throw new Error('Tanggal transaksi tidak valid.');
+  if (typeof raw.note !== 'string' || raw.note.length > 240) throw new Error('Catatan maksimal 240 karakter.');
+  if (!Number.isSafeInteger(raw.createdAt) || raw.createdAt < 0 || raw.createdAt > 8_640_000_000_000_000) throw new Error('Waktu pencatatan tidak valid.');
+  let source = '', category = '';
+  if (raw.type === 'income') {
+    if (typeof raw.source !== 'string' || !raw.source.trim() || raw.source.length > 80) throw new Error('Isi sumber pemasukan, maksimal 80 karakter.');
+    source = raw.source.trim();
+  } else {
+    if (!categoryOf(raw.category)) throw new Error('Kategori pengeluaran tidak dikenal.');
+    category = raw.category;
+  }
+  return { id: raw.id, type: raw.type, amount: raw.amount, date: raw.date, source, category, note: raw.note.trim(), createdAt: raw.createdAt };
+}
+
+export function validateTransactions(records) {
+  if (!Array.isArray(records) || records.length > MAX_TRANSACTIONS) throw new Error('Daftar transaksi tidak valid atau melebihi 50.000 catatan.');
+  const ids = new Set();
+  let total = 0;
+  return records.map(raw => {
+    const record = validateTransaction(raw);
+    if (ids.has(record.id)) throw new Error('Ada ID transaksi ganda pada data.');
+    ids.add(record.id);
+    total += record.amount;
+    if (!Number.isSafeInteger(total)) throw new Error('Total nominal melebihi batas perhitungan aman.');
+    return record;
+  });
+}
+
+export function summarize(records) {
+  let income = 0, expense = 0;
+  const used = { needs: 0, wants: 0, savings: 0 };
+  for (const record of records) {
+    if (record.type === 'income') income += record.amount;
+    else { expense += record.amount; used[categoryOf(record.category).group] += record.amount; }
+  }
+  // Integer arithmetic keeps the total allocation equal to income, including odd rupiah.
+  const needs = Math.floor(income / 2);
+  const wants = Math.floor(income / 10) * 3 + Math.floor((income % 10) * 3 / 10);
+  const allocations = { needs, wants, savings: income - needs - wants };
+  return { income, expense, balance: income - expense, saved: used.savings, groups: GROUPS.map(group => ({ ...group, allocated: allocations[group.id], used: used[group.id], remaining: allocations[group.id] - used[group.id] })) };
+}
+
+export const sortTransactions = records => [...records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+
+export function parseBackup(text) {
+  let backup;
+  try { backup = JSON.parse(text); } catch { throw new Error('File bukan JSON yang valid. Pilih file backup Saku.'); }
+  if (!backup || backup.app !== 'saku' || backup.version !== 1) throw new Error('File bukan backup Saku versi yang didukung.');
+  return validateTransactions(backup.transactions);
+}

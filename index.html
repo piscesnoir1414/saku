@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173e36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Catat uang masuk, atur pengeluaran, dan jaga anggaran 50/30/20. Data tersimpan di perangkatmu.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Saku — Keuangan Pribadi</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#ringkasan" aria-label="Saku, beranda"><span class="brand-icon">s.</span><span>saku<span class="brand-dot">.</span></span></a>
+      <span class="sidebar-label">RUANG PRIBADI</span>
+      <nav class="navigation" aria-label="Navigasi utama">
+        <button class="nav-item active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Ringkasan</span></button>
+        <button class="nav-item" data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button>
+        <button class="nav-item" data-view="data"><span data-icon="folder"></span><span>Data & backup</span></button>
+      </nav>
+      <div class="sidebar-bottom"><span class="privacy-dot"></span> Data di perangkatmu<span class="sidebar-footnote">Ruang kecil untuk rencana besar.</span></div>
+    </aside>
+
+    <main>
+      <header class="topbar"><span class="mobile-brand">saku.</span><span class="breadcrumb">Keuangan pribadi <span>/</span> <b id="page-label">Ringkasan</b></span><span class="local-badge"><span class="privacy-dot"></span><span id="connection-label">Tersimpan lokal</span></span></header>
+
+      <section id="view-ringkasan" class="view">
+        <div class="page-heading"><div><p class="eyebrow" id="today-label"></p><h1>Uang tertata,<br class="mobile-break"> pikiran tenang<span class="accent">.</span></h1><p class="muted">Kenali arus uangmu, satu catatan setiap hari.</p></div><button class="button button-primary desktop-add" data-add="expense"><span data-icon="plus"></span> Catat transaksi</button></div>
+
+        <div class="overview-grid">
+          <article class="balance-card"><div class="balance-top"><span>Saldo tersedia</span><span data-icon="wallet"></span></div><p class="balance-value" id="balance">Rp0</p><p class="balance-description">Uang yang masih bisa kamu gunakan</p><div class="balance-actions"><button data-add="income"><span data-icon="plus"></span> Pemasukan</button><button data-add="expense"><span data-icon="arrow-up-right"></span> Pengeluaran</button></div><div class="balance-decoration" aria-hidden="true"></div></article>
+          <article class="stat-card"><span class="stat-icon income-icon" data-icon="arrow-down-left"></span><p>Total pemasukan</p><strong id="income-total">Rp0</strong><span class="stat-footnote">Dari semua sumber uangmu</span></article>
+          <article class="stat-card"><span class="stat-icon expense-icon" data-icon="arrow-up-right"></span><p>Total pengeluaran</p><strong id="expense-total">Rp0</strong><span class="stat-footnote" id="expense-footnote">Termasuk uang yang disisihkan</span></article>
+        </div>
+
+        <div class="section-heading"><div><h2>Setiap rupiah punya tujuan</h2><p class="muted">Pembagian otomatis dari seluruh pemasukanmu.</p></div><span class="rule-badge">50 / 30 / 20</span></div>
+        <div class="budget-grid" id="budget-grid"></div>
+        <p class="budget-note"><span data-icon="info"></span> Anggaran bertambah saat ada pemasukan. Pengeluaran mengurangi sisa jatah kelompoknya; tidak direset setiap bulan.</p>
+
+        <section class="recent-section"><div class="section-heading"><div><h2>Catatan terakhir</h2><p class="muted">Langkah kecil, gambaran yang lebih jelas.</p></div><button class="text-button" data-go="riwayat">Lihat semua <span aria-hidden="true">↗</span></button></div><div id="recent-list" class="transaction-list"></div></section>
+        <footer class="page-footer">Pelan-pelan, yang penting tercatat.<span>Saku · Keuangan pribadimu</span></footer>
+      </section>
+
+      <section id="view-riwayat" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">JEJAK UANGMU</p><h1>Semua tercatat<span class="accent">.</span></h1><p class="muted">Telusuri, perbaiki, dan pahami transaksi kamu.</p></div><button class="button button-primary" data-add="expense"><span data-icon="plus"></span> Catat transaksi</button></div>
+        <div class="filters"><label class="search-field"><span data-icon="search"></span><input id="search" type="search" placeholder="Cari kategori, sumber, atau catatan" aria-label="Cari transaksi"></label><select id="filter-type" aria-label="Jenis transaksi"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="needs">Kebutuhan pokok</option><option value="wants">Keinginan</option><option value="savings">Tabungan & investasi</option></select><input id="filter-month" type="month" aria-label="Filter bulan"><button class="text-button" id="clear-filters">Reset filter</button></div>
+        <div class="history-summary" id="history-summary" aria-live="polite"></div><div id="history-list" class="transaction-list"></div>
+      </section>
+
+      <section id="view-data" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">MILIKMU SEPENUHNYA</p><h1>Jaga catatanmu<span class="accent">.</span></h1><p class="muted">Data tersimpan di browser pada perangkat ini.</p></div></div>
+        <div class="data-grid">
+          <article class="settings-card"><span class="settings-icon" data-icon="download"></span><h2>Backup data</h2><p>Simpan seluruh transaksi sebagai file. Lakukan secara berkala dan sebelum berganti perangkat atau menghapus data Safari.</p><p class="small muted" id="backup-status">Belum pernah membuat backup di perangkat ini.</p><button class="button button-primary" id="export-button">Unduh backup</button></article>
+          <article class="settings-card"><span class="settings-icon" data-icon="upload"></span><h2>Pulihkan backup</h2><p>Pilih file backup Saku untuk mengembalikan catatanmu. Data saat ini akan diganti setelah kamu mengonfirmasi.</p><button class="button button-secondary" id="import-button">Pilih file backup</button><input id="import-file" type="file" accept=".json,application/json" hidden></article>
+          <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
+          <article class="settings-card wide"><h2>Cara anggaranmu bekerja</h2><p>Setiap pemasukan dibagi 50% untuk kebutuhan pokok, 30% untuk keinginan, dan 20% untuk tabungan & investasi. Anggaran berlaku sejak catatan pertama dan tidak direset setiap bulan.</p><p>Contoh: pemasukan Rp10 juta memberi jatah kebutuhan Rp5 juta. Belanja makan Rp1 juta membuat sisa jatah kebutuhan menjadi Rp4 juta.</p><p>Transaksi tabungan & investasi berarti uang sudah disisihkan: saldo tersedia berkurang, dan jumlahnya terlihat sebagai tabungan tercatat. Aplikasi hanya mencatat; tidak memindahkan uang atau menghitung perubahan nilai investasi.</p><p class="small muted">Uang yang kamu miliki saat mulai dapat dicatat sebagai pemasukan dengan sumber “Saldo awal”. Hindari mencatat perpindahan antar rekening belanja sebagai pemasukan baru.</p></article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Navigasi seluler"><button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Ringkasan</span></button><button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button><button data-view="data"><span data-icon="folder"></span><span>Data & backup</span></button></nav>
+
+  <dialog id="transaction-dialog" class="transaction-dialog"><form id="transaction-form">
+    <div class="dialog-heading"><div><p class="eyebrow">SATU CATATAN BARU</p><h2 id="form-title">Catat transaksi</h2></div><button type="button" class="icon-button" id="close-form" aria-label="Tutup"><span data-icon="close"></span></button></div>
+    <div class="type-tabs" role="group" aria-label="Jenis transaksi"><button type="button" data-type="income">Pemasukan</button><button type="button" data-type="expense" class="selected">Pengeluaran</button></div>
+    <label class="field amount-field">Nominal<span class="amount-input"><span>Rp</span><input id="amount" inputmode="numeric" autocomplete="off" placeholder="0" required aria-label="Nominal dalam rupiah"></span></label>
+    <label class="field" id="source-field">Sumber pemasukan<input id="source" placeholder="Contoh: Gaji, bonus, saldo awal" maxlength="80" list="income-sources"><datalist id="income-sources"><option value="Gaji"><option value="Bonus"><option value="Usaha"><option value="Pemberian"><option value="Saldo awal"></datalist></label>
+    <label class="field" id="category-field">Kategori<select id="category"></select></label>
+    <p class="form-hint" id="category-hint"></p>
+    <label class="field">Tanggal<input id="date" type="date" required></label>
+    <label class="field">Catatan <span class="optional">opsional</span><input id="note" placeholder="Ada cerita di balik transaksi ini?" maxlength="240"></label>
+    <p id="form-error" class="form-error" role="alert"></p>
+    <button type="submit" id="save-button" class="button button-primary full-width">Simpan transaksi</button>
+  </form></dialog>
+  <dialog id="confirm-dialog" class="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="confirm-actions"><button class="button button-secondary" id="confirm-cancel">Batal</button><button class="button button-primary" id="confirm-ok">Lanjutkan</button></div></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
