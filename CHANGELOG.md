@@ -1,5 +1,13 @@
 # Riwayat versi Saku
 
+## 1.1.1 — 11 Desember 2026
+
+- Ikon baru dari gambar pilihan pemilik: huruf S, kantong tersenyum, dan koin.
+- Margin putih serta bayangan luar dipangkas; latar hijau memenuhi bidang ikon agar sesuai dengan potongan layar utama.
+- Ikon PNG 180, 192, dan 512 piksel; favicon PNG 32/48 piksel dari gambar asli yang sama, dengan SVG yang juga memuat gambar asli.
+- Logo di sidebar dan header mobile memakai gambar yang sama dengan ikon layar utama.
+- Cache offline diperbarui; format penyimpanan dan backup tetap versi 2.
+
 ## 1.1.0 — 11 Desember 2026
 
 - Tiga dompet tetap: Cash, GoPay, dan Bank, dengan total saldo gabungan.
