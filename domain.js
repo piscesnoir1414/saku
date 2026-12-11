@@ -1,3 +1,10 @@
+export const APP_VERSION = '1.1.0';
+export const WALLETS = [
+  { id: 'cash', name: 'Cash', icon: 'wallet' },
+  { id: 'gopay', name: 'GoPay', icon: 'phone' },
+  { id: 'bank', name: 'Bank', icon: 'bank' },
+];
+export const walletOf = id => WALLETS.find(wallet => wallet.id === id);
 export const GROUPS = [
   { id: 'needs', name: 'Kebutuhan pokok', percent: 50, icon: 'home', description: 'Untuk keseharian yang terjaga' },
   { id: 'wants', name: 'Keinginan', percent: 30, icon: 'sparkles', description: 'Nikmati hal yang kamu suka' },
@@ -39,20 +46,27 @@ function validDate(value) {
 export function validateTransaction(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('Format transaksi tidak valid.');
   if (typeof raw.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(raw.id)) throw new Error('ID transaksi tidak valid.');
-  if (!['income', 'expense'].includes(raw.type)) throw new Error('Jenis transaksi tidak valid.');
+  if (!['income', 'expense', 'transfer'].includes(raw.type)) throw new Error('Jenis transaksi tidak valid.');
   if (!Number.isSafeInteger(raw.amount) || raw.amount <= 0 || raw.amount > MAX_AMOUNT) throw new Error('Nominal harus berupa rupiah bulat, lebih dari 0, maksimal Rp1 triliun.');
   if (!validDate(raw.date)) throw new Error('Tanggal transaksi tidak valid.');
   if (typeof raw.note !== 'string' || raw.note.length > 240) throw new Error('Catatan maksimal 240 karakter.');
   if (!Number.isSafeInteger(raw.createdAt) || raw.createdAt < 0 || raw.createdAt > 8_640_000_000_000_000) throw new Error('Waktu pencatatan tidak valid.');
-  let source = '', category = '';
+  const wallet = raw.wallet === undefined ? 'cash' : raw.wallet;
+  if (!walletOf(wallet)) throw new Error('Dompet tidak dikenal. Pilih Cash, GoPay, atau Bank.');
+  let source = '', category = '', toWallet = '', fee = 0;
   if (raw.type === 'income') {
     if (typeof raw.source !== 'string' || !raw.source.trim() || raw.source.length > 80) throw new Error('Isi sumber pemasukan, maksimal 80 karakter.');
     source = raw.source.trim();
-  } else {
+  } else if (raw.type === 'expense') {
     if (!categoryOf(raw.category)) throw new Error('Kategori pengeluaran tidak dikenal.');
     category = raw.category;
+  } else {
+    if (!walletOf(raw.toWallet) || raw.toWallet === wallet) throw new Error('Pilih dompet tujuan yang berbeda dari dompet asal.');
+    toWallet = raw.toWallet;
+    fee = raw.fee ?? 0;
+    if (!Number.isSafeInteger(fee) || fee < 0 || fee > MAX_AMOUNT) throw new Error('Biaya admin harus berupa rupiah bulat, mulai dari 0, maksimal Rp1 triliun.');
   }
-  return { id: raw.id, type: raw.type, amount: raw.amount, date: raw.date, source, category, note: raw.note.trim(), createdAt: raw.createdAt };
+  return { id: raw.id, type: raw.type, amount: raw.amount, date: raw.date, source, category, wallet, ...(raw.type === 'transfer' ? { toWallet, fee } : {}), note: raw.note.trim(), createdAt: raw.createdAt };
 }
 
 export function validateTransactions(records) {
@@ -63,24 +77,60 @@ export function validateTransactions(records) {
     const record = validateTransaction(raw);
     if (ids.has(record.id)) throw new Error('Ada ID transaksi ganda pada data.');
     ids.add(record.id);
-    total += record.amount;
+    total += record.amount + (record.fee || 0);
     if (!Number.isSafeInteger(total)) throw new Error('Total nominal melebihi batas perhitungan aman.');
     return record;
   });
 }
 
-export function summarize(records) {
+export function validateOpeningBalances(raw = { cash: 0, gopay: 0, bank: 0 }) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Format saldo awal tidak valid.');
+  return Object.fromEntries(WALLETS.map(({ id }) => {
+    if (!Number.isSafeInteger(raw[id]) || raw[id] < 0 || raw[id] > MAX_AMOUNT) throw new Error('Saldo awal setiap dompet harus berupa rupiah bulat, mulai dari 0, maksimal Rp1 triliun.');
+    return [id, raw[id]];
+  }));
+}
+
+export function normalizeState(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Format data Saku tidak valid.');
+  if (raw.schemaVersion !== undefined && raw.schemaVersion !== 2) throw new Error('Versi data Saku belum didukung. Perbarui aplikasi.');
+  if (raw.schemaVersion === 2 && (!raw.openingBalances || !Array.isArray(raw.transactions) || raw.transactions.some(record => !record || record.wallet === undefined))) throw new Error('Data dompet pada catatan tidak lengkap.');
+  const legacy = Array.isArray(raw.transactions) && raw.transactions.some(record => record && record.wallet === undefined);
+  const transactions = validateTransactions(raw.transactions);
+  const openingBalances = validateOpeningBalances(raw.openingBalances);
+  const magnitude = transactions.reduce((total, record) => total + record.amount + (record.fee || 0), Object.values(openingBalances).reduce((a, b) => a + b, 0));
+  if (!Number.isSafeInteger(magnitude)) throw new Error('Total nominal melebihi batas perhitungan aman.');
+  return {
+    schemaVersion: 2, transactions, openingBalances,
+    walletReviewNeeded: raw.walletReviewNeeded === true || legacy,
+    lastWallet: walletOf(raw.lastWallet) ? raw.lastWallet : 'cash',
+    lastBackup: typeof raw.lastBackup === 'string' && Number.isFinite(Date.parse(raw.lastBackup)) ? raw.lastBackup : null,
+  };
+}
+
+export function summarize(records, openingBalances = { cash: 0, gopay: 0, bank: 0 }) {
   let income = 0, expense = 0;
+  const balances = { ...openingBalances };
   const used = { needs: 0, wants: 0, savings: 0 };
   for (const record of records) {
-    if (record.type === 'income') income += record.amount;
-    else { expense += record.amount; used[categoryOf(record.category).group] += record.amount; }
+    const wallet = record.wallet || 'cash';
+    if (record.type === 'income') { income += record.amount; balances[wallet] += record.amount; }
+    else if (record.type === 'transfer') {
+      const fee = record.fee || 0;
+      balances[wallet] -= record.amount + fee;
+      balances[record.toWallet] += record.amount;
+      expense += fee;
+      used.needs += fee;
+    } else {
+      expense += record.amount; used[categoryOf(record.category).group] += record.amount;
+      balances[wallet] -= record.amount;
+    }
   }
   // Integer arithmetic keeps the total allocation equal to income, including odd rupiah.
   const needs = Math.floor(income / 2);
   const wants = Math.floor(income / 10) * 3 + Math.floor((income % 10) * 3 / 10);
   const allocations = { needs, wants, savings: income - needs - wants };
-  return { income, expense, balance: income - expense, saved: used.savings, groups: GROUPS.map(group => ({ ...group, allocated: allocations[group.id], used: used[group.id], remaining: allocations[group.id] - used[group.id] })) };
+  return { income, expense, balance: Object.values(balances).reduce((a, b) => a + b, 0), wallets: WALLETS.map(wallet => ({ ...wallet, balance: balances[wallet.id] })), saved: used.savings, groups: GROUPS.map(group => ({ ...group, allocated: allocations[group.id], used: used[group.id], remaining: allocations[group.id] - used[group.id] })) };
 }
 
 export const sortTransactions = records => [...records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt || b.id.localeCompare(a.id));
@@ -88,6 +138,10 @@ export const sortTransactions = records => [...records].sort((a, b) => b.date.lo
 export function parseBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { throw new Error('File bukan JSON yang valid. Pilih file backup Saku.'); }
-  if (!backup || backup.app !== 'saku' || backup.version !== 1) throw new Error('File bukan backup Saku versi yang didukung.');
-  return validateTransactions(backup.transactions);
+  if (!backup || backup.app !== 'saku' || ![1, 2].includes(backup.version)) throw new Error('File bukan backup Saku versi yang didukung.');
+  if (backup.version === 1) {
+    if (!Array.isArray(backup.transactions) || backup.transactions.some(record => !record || !['income', 'expense'].includes(record.type))) throw new Error('Format transaksi backup lama tidak valid.');
+    return normalizeState({ transactions: backup.transactions.map(({ wallet, ...record }) => record) });
+  }
+  return normalizeState({ ...backup, schemaVersion: 2, lastBackup: null });
 }

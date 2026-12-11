@@ -1,4 +1,4 @@
-import { GROUPS, CATEGORIES, categoryOf, rupiah, localDate, summarize, sortTransactions, validateTransaction, validateTransactions, parseBackup } from './domain.js';
+import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah, localDate, summarize, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
 import { openDatabase, loadState, saveState } from './storage.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -11,6 +11,8 @@ const paths = {
   'arrow-up-right': '<path d="m6 18 12-12M6 6h12v12"/>',
   'arrow-down-left': '<path d="M18 6 6 18M6 6v12h12"/>',
   wallet: '<path d="M20 8V5a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15V8H5a2 2 0 0 1-2-2m17 6h-5v4h5"/>',
+  bank: '<path d="m3 8 9-5 9 5ZM3 21h18M5 11v7m7-7v7m7-7v7"/>',
+  transfer: '<path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/>',
   home: '<path d="m3 10 9-7 9 7v10H3Zm6 10v-7h6v7"/>',
   sparkles: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/>',
   plant: '<path d="M12 21v-9m0 4C4 17 3 10 3 10c7-1 9 6 9 6Zm0-4C11 4 20 3 20 3c1 8-8 9-8 9Z"/>',
@@ -27,7 +29,8 @@ const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 const escapeHTML = (text) => String(text).replace(/[&<>"']/g, value => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[value]);
 $$('[data-icon]').forEach(element => { element.innerHTML = icon(element.dataset.icon); });
 
-let state = { transactions: [], lastBackup: null };
+$$('[data-app-version]').forEach(element => { element.textContent = `v${APP_VERSION}`; });
+let state = normalizeState({ transactions: [] });
 let ready = false, formType = 'expense', editingId = null, toastTimer;
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('saku-updates') : null;
 const dateLabel = (value, options = { day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat('id-ID', options).format(new Date(`${value}T12:00:00`));
@@ -44,8 +47,7 @@ async function commit(change) {
   if (!ready) throw new Error('Penyimpanan belum siap. Muat ulang aplikasi.');
   const operation = async () => {
     const latest = await loadState();
-    const next = change(latest);
-    next.transactions = validateTransactions(next.transactions);
+    const next = normalizeState(change(latest));
     await saveState(next);
     state = next;
     render();
@@ -56,13 +58,15 @@ async function commit(change) {
 }
 
 function transactionRows(records, emptyMessage = 'Belum ada catatan') {
-  if (!records.length) return `<div class="empty-state"><span class="empty-icon">${icon('wallet')}</span><h3>${emptyMessage}</h3><p>Mulai dari uang yang kamu punya.<br>Catat sebagai pemasukan “Saldo awal”.</p><button class="button button-secondary" data-add="income">${icon('plus')} Catat pemasukan</button></div>`;
+  if (!records.length) return `<div class="empty-state"><span class="empty-icon">${icon('wallet')}</span><h3>${emptyMessage}</h3><p>Atur saldo awal dompet di atas,<br>lalu catat pemasukan dan pengeluaranmu.</p><button class="button button-secondary" data-add="income">${icon('plus')} Catat pemasukan</button></div>`;
   return records.map(record => {
     const income = record.type === 'income';
-    const category = income ? null : categoryOf(record.category);
-    const group = income ? null : GROUPS.find(item => item.id === category.group);
-    const title = income ? record.source : category.name;
-    return `<article class="transaction-row"><span class="transaction-icon ${income ? 'income' : group.id}">${icon(income ? 'arrow-down-left' : group.icon)}</span><div class="transaction-details"><h3>${escapeHTML(title)}</h3><p>${dateLabel(record.date)} <span>·</span> ${income ? 'Pemasukan' : escapeHTML(group.name)}</p>${record.note ? `<p class="transaction-note">${escapeHTML(record.note)}</p>` : ''}</div><div class="transaction-end"><strong class="${income ? 'positive' : ''}">${income ? '+' : '−'}${rupiah(record.amount)}</strong><div class="row-actions"><button class="icon-button" data-edit="${record.id}" aria-label="Edit ${escapeHTML(title)}">${icon('edit')}</button><button class="icon-button" data-delete="${record.id}" aria-label="Hapus ${escapeHTML(title)}">${icon('trash')}</button></div></div></article>`;
+    const transfer = record.type === 'transfer';
+    const category = categoryOf(record.category);
+    const group = GROUPS.find(item => item.id === category?.group);
+    const wallet = walletOf(record.wallet).name;
+    const title = transfer ? `${wallet} → ${walletOf(record.toWallet).name}` : income ? record.source : category.name;
+    return `<article class="transaction-row"><span class="transaction-icon ${transfer ? 'transfer' : income ? 'income' : group.id}">${icon(transfer ? 'transfer' : income ? 'arrow-down-left' : group.icon)}</span><div class="transaction-details"><h3>${escapeHTML(title)}</h3><p>${dateLabel(record.date)} <span>·</span> ${transfer ? 'Pindah uang' : `${income ? 'Pemasukan' : escapeHTML(group.name)} · ${wallet}`}</p>${record.fee ? `<p class="transaction-note">Biaya admin ${rupiah(record.fee)} · ${wallet}</p>` : ''}${record.note ? `<p class="transaction-note">${escapeHTML(record.note)}</p>` : ''}</div><div class="transaction-end"><strong class="${income ? 'positive' : ''}">${transfer ? '↔ ' : income ? '+' : '−'}${rupiah(record.amount)}</strong><div class="row-actions"><button class="icon-button" data-edit="${record.id}" aria-label="Edit ${escapeHTML(title)}">${icon('edit')}</button><button class="icon-button" data-delete="${record.id}" aria-label="Hapus ${escapeHTML(title)}">${icon('trash')}</button></div></div></article>`;
   }).join('');
 }
 
@@ -70,19 +74,24 @@ function renderHistory() {
   const search = $('#search').value.trim().toLocaleLowerCase('id-ID');
   const filter = $('#filter-type').value;
   const month = $('#filter-month').value;
+  const wallet = $('#filter-wallet').value;
   const records = sortTransactions(state.transactions).filter(record => {
     const category = categoryOf(record.category);
-    return (filter === 'all' || (filter === 'income' ? record.type === 'income' : category?.group === filter))
+    return (filter === 'all' || (['income', 'transfer'].includes(filter) ? record.type === filter : category?.group === filter || (filter === 'needs' && record.type === 'transfer' && record.fee > 0)))
+      && (wallet === 'all' || record.wallet === wallet || record.toWallet === wallet)
       && (!month || record.date.startsWith(month))
-      && (!search || `${record.source} ${record.note} ${category?.name || ''} ${GROUPS.find(group => group.id === category?.group)?.name || ''}`.toLocaleLowerCase('id-ID').includes(search));
+      && (!search || `${record.source} ${record.note} ${category?.name || ''} ${GROUPS.find(group => group.id === category?.group)?.name || ''} ${walletOf(record.wallet).name} ${walletOf(record.toWallet)?.name || ''} ${record.type === 'transfer' ? 'Pindah uang biaya admin' : ''}`.toLocaleLowerCase('id-ID').includes(search));
   });
   const totals = summarize(records);
-  $('#history-summary').textContent = `${records.length} transaksi · Masuk ${rupiah(totals.income)} · Keluar ${rupiah(totals.expense)}`;
+  $('#history-summary').textContent = `${records.length} catatan · Pemasukan ${rupiah(totals.income)} · Pengeluaran ${rupiah(totals.expense)} (termasuk biaya admin). Pindah uang tidak dihitung sebagai arus baru.`;
   $('#history-list').innerHTML = records.length ? transactionRows(records) : state.transactions.length ? '<div class="empty-state"><h3>Tidak ada transaksi yang cocok</h3><p>Coba kata kunci lain atau reset filter.</p></div>' : transactionRows([]);
 }
 
 function render() {
-  const summary = summarize(state.transactions);
+  const summary = summarize(state.transactions, state.openingBalances);
+  $('#wallet-grid').innerHTML = summary.wallets.map(wallet => `<article class="wallet-card ${wallet.id}"><span class="wallet-icon">${icon(wallet.icon)}</span><h3>${wallet.name}</h3><strong class="${wallet.balance < 0 ? 'negative' : ''}">${rupiah(wallet.balance)}</strong></article>`).join('');
+  $('#wallet-review').hidden = !state.walletReviewNeeded;
+  $('#wallet-warning').hidden = !summary.wallets.some(wallet => wallet.balance < 0);
   $('#balance').textContent = rupiah(summary.balance);
   $('#income-total').textContent = rupiah(summary.income);
   $('#expense-total').textContent = rupiah(summary.expense);
@@ -114,13 +123,24 @@ function updateType(type) {
   $('#source').disabled = type !== 'income';
   $('#category-field').hidden = type !== 'expense';
   $('#category').disabled = type !== 'expense';
+  $('#wallet-label').textContent = type === 'transfer' ? 'Dari dompet' : type === 'income' ? 'Masuk ke dompet' : 'Bayar dari dompet';
+  $('#transfer-fields').hidden = type !== 'transfer';
+  $('#to-wallet').disabled = type !== 'transfer';
+  $('#transfer-fee').disabled = type !== 'transfer';
+  updateTransferDestination();
   updateHint();
 }
 
 function updateHint() {
   const group = GROUPS.find(group => group.id === categoryOf($('#category').value)?.group);
-  $('#category-hint').textContent = formType === 'income' ? 'Otomatis dibagi: 50% kebutuhan, 30% keinginan, 20% tabungan.' : group?.id === 'savings' ? 'Dicatat sebagai uang yang sudah disisihkan. Saldo tersedia akan berkurang; uang tidak dipindahkan oleh aplikasi.' : `Mengurangi jatah ${group?.name.toLowerCase() || 'kelompok ini'}.`;
+  $('#category-hint').textContent = formType === 'transfer' ? 'Nominal masuk utuh ke dompet tujuan. Biaya admin dipotong terpisah dari dompet asal dan masuk kebutuhan pokok.' : formType === 'income' ? 'Otomatis dibagi: 50% kebutuhan, 30% keinginan, 20% tabungan.' : group?.id === 'savings' ? 'Mengurangi saldo dompet untuk uang yang keluar, misalnya membeli emas. Untuk memindahkan tabungan ke Bank, gunakan Pindah uang.' : `Mengurangi jatah ${group?.name.toLowerCase() || 'kelompok ini'}.`;
 }
+
+function updateTransferDestination() {
+  [...$('#to-wallet').options].forEach(option => { option.disabled = option.value === $('#wallet').value; });
+  if ($('#to-wallet').value === $('#wallet').value) $('#to-wallet').value = WALLETS.find(wallet => wallet.id !== $('#wallet').value).id;
+}
+$('#wallet').addEventListener('change', updateTransferDestination);
 
 $('#category').innerHTML = GROUPS.map(group => `<optgroup label="${group.name} · ${group.percent}%">${CATEGORIES.filter(category => category.group === group.id).map(category => `<option value="${category.id}">${category.name}</option>`).join('')}</optgroup>`).join('');
 
@@ -135,6 +155,9 @@ function openForm(type, record = null) {
   $('#source').value = record?.source || '';
   $('#category').value = record?.category || CATEGORIES[0].id;
   $('#note').value = record?.note || '';
+  $('#wallet').value = record?.wallet || state.lastWallet;
+  $('#to-wallet').value = record?.toWallet || (state.lastWallet === 'gopay' ? 'bank' : 'gopay');
+  $('#transfer-fee').value = record?.fee ? record.fee.toLocaleString('id-ID') : '';
   $('#form-error').textContent = '';
   updateType(record?.type || type);
   $('#transaction-dialog').showModal();
@@ -168,7 +191,7 @@ document.addEventListener('click', async event => {
   if (target.dataset.delete) {
     const record = state.transactions.find(record => record.id === target.dataset.delete);
     if (!record) return;
-    if (await confirmAction('Hapus catatan ini?', `${rupiah(record.amount)} · ${record.source || categoryOf(record.category).name}. Saldo dan anggaran akan dihitung ulang.`, 'Hapus catatan')) {
+    if (await confirmAction('Hapus catatan ini?', `${rupiah(record.amount)} · ${record.type === 'transfer' ? `${walletOf(record.wallet).name} → ${walletOf(record.toWallet).name}` : record.source || categoryOf(record.category).name}. Saldo dompet dan anggaran akan dihitung ulang.`, 'Hapus catatan')) {
       try { await commit(latest => ({ ...latest, transactions: latest.transactions.filter(item => item.id !== record.id) })); toast('Catatan dihapus. Anggaran sudah diperbarui.'); }
       catch (error) { toast(error.message); }
     }
@@ -176,10 +199,11 @@ document.addEventListener('click', async event => {
 });
 
 $('#close-form').onclick = () => $('#transaction-dialog').close();
-$('#amount').addEventListener('input', () => {
-  const digits = $('#amount').value.replace(/\D/g, '').slice(0, 13);
-  $('#amount').value = digits ? Number(digits).toLocaleString('id-ID') : '';
-});
+function formatAmountInput(input) {
+  const digits = input.value.replace(/\D/g, '').slice(0, 13);
+  input.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+}
+['amount', 'transfer-fee'].forEach(id => $(`#${id}`).addEventListener('input', event => formatAmountInput(event.target)));
 $('#category').addEventListener('change', updateHint);
 $('#transaction-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -188,10 +212,11 @@ $('#transaction-form').addEventListener('submit', async event => {
   $('#save-button').disabled = true;
   try {
     const original = state.transactions.find(record => record.id === editingId);
-    const record = validateTransaction({ id: editingId || crypto.randomUUID(), type: formType, amount: Number($('#amount').value.replace(/\./g, '')), date: $('#date').value, source: $('#source').value, category: $('#category').value, note: $('#note').value, createdAt: original?.createdAt || Date.now() });
+    const record = validateTransaction({ id: editingId || crypto.randomUUID(), type: formType, amount: Number($('#amount').value.replace(/\./g, '')), wallet: $('#wallet').value, toWallet: $('#to-wallet').value, fee: Number($('#transfer-fee').value.replace(/\./g, '')), date: $('#date').value, source: $('#source').value, category: $('#category').value, note: $('#note').value, createdAt: original?.createdAt ?? Date.now() });
     await commit(latest => {
       if (editingId && !latest.transactions.some(item => item.id === editingId)) throw new Error('Transaksi ini sudah dihapus di tab lain. Tutup form dan periksa riwayat.');
-      return { ...latest, transactions: editingId ? latest.transactions.map(item => item.id === editingId ? record : item) : [...latest.transactions, record] };
+      const transactions = editingId ? latest.transactions.map(item => item.id === editingId ? record : item) : [...latest.transactions, record];
+      return { ...latest, lastWallet: record.wallet, transactions };
     });
     $('#transaction-dialog').close();
     toast(editingId ? 'Perubahan tersimpan. Anggaran sudah diperbarui.' : 'Transaksi tersimpan di perangkatmu.');
@@ -199,8 +224,33 @@ $('#transaction-form').addEventListener('submit', async event => {
   finally { $('#save-button').disabled = false; }
 });
 
-['search', 'filter-type', 'filter-month'].forEach(id => $(`#${id}`).addEventListener('input', renderHistory));
-$('#clear-filters').onclick = () => { $('#search').value = ''; $('#filter-type').value = 'all'; $('#filter-month').value = ''; renderHistory(); };
+['search', 'filter-type', 'filter-month', 'filter-wallet'].forEach(id => $(`#${id}`).addEventListener('input', renderHistory));
+$('#clear-filters').onclick = () => { $('#search').value = ''; $('#filter-type').value = 'all'; $('#filter-wallet').value = 'all'; $('#filter-month').value = ''; renderHistory(); };
+$('#dismiss-wallet-review').onclick = async () => {
+  try { await commit(latest => ({ ...latest, walletReviewNeeded: false })); } catch (error) { toast(error.message); }
+};
+$('#opening-button').onclick = () => {
+  if (!ready) return toast('Penyimpanan belum siap.');
+  $('#opening-fields').innerHTML = WALLETS.map(wallet => `<label class="field">${wallet.name}<input id="opening-${wallet.id}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Saldo awal ${wallet.name}" value="${state.openingBalances[wallet.id].toLocaleString('id-ID')}"></label>`).join('');
+  $$('#opening-fields input').forEach(input => input.addEventListener('input', () => formatAmountInput(input)));
+  $('#opening-hint').textContent = state.transactions.length ? `Sudah ada ${state.transactions.length} catatan. Saldo dompet = saldo awal + pemasukan − pengeluaran ± pindah uang.` : 'Boleh isi 0 untuk dompet yang belum digunakan.';
+  $('#opening-error').textContent = '';
+  $('#opening-dialog').showModal();
+};
+$('#close-opening').onclick = () => $('#opening-dialog').close();
+$('#opening-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if ($('#save-opening').disabled) return;
+  $('#save-opening').disabled = true;
+  $('#opening-error').textContent = '';
+  try {
+    const openingBalances = validateOpeningBalances(Object.fromEntries(WALLETS.map(wallet => [wallet.id, Number($(`#opening-${wallet.id}`).value.replace(/\./g, ''))])));
+    await commit(latest => ({ ...latest, openingBalances }));
+    $('#opening-dialog').close();
+    toast('Saldo awal tersimpan. Total dompet sudah diperbarui.');
+  } catch (error) { $('#opening-error').textContent = error.message; }
+  finally { $('#save-opening').disabled = false; }
+});
 $('#export-button').onclick = async () => {
   const button = $('#export-button');
   button.disabled = true;
@@ -208,7 +258,7 @@ $('#export-button').onclick = async () => {
     if (!ready) throw new Error('Penyimpanan belum siap.');
     const latest = await loadState();
     const exportedAt = new Date().toISOString();
-    const blob = new Blob([JSON.stringify({ app: 'saku', version: 1, exportedAt, transactions: latest.transactions }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ ...latest, app: 'saku', version: 2, appVersion: APP_VERSION, exportedAt }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
@@ -229,10 +279,10 @@ $('#import-file').addEventListener('change', async event => {
   if (!file) return;
   try {
     if (file.size > 25 * 1024 * 1024) throw new Error('File terlalu besar. Maksimal 25 MB.');
-    const records = parseBackup(await file.text());
-    if (await confirmAction('Pulihkan data backup?', `${state.transactions.length} catatan saat ini akan diganti dengan ${records.length} catatan dari file. Unduh backup data saat ini terlebih dahulu jika masih diperlukan.`, 'Ganti & pulihkan')) {
-      await commit(() => ({ transactions: records, lastBackup: null }));
-      toast(`${records.length} catatan berhasil dipulihkan.`);
+    const restored = parseBackup(await file.text());
+    if (await confirmAction('Pulihkan data backup?', `${state.transactions.length} catatan dan saldo awal saat ini akan diganti dengan ${restored.transactions.length} catatan serta saldo awal dari file.${restored.walletReviewNeeded ? ' Catatan lama sementara masuk Cash; periksa pilihan dompet setelah pemulihan.' : ''} Unduh backup data saat ini terlebih dahulu jika masih diperlukan.`, 'Ganti & pulihkan')) {
+      await commit(() => ({ ...restored, lastBackup: null }));
+      toast(`${restored.transactions.length} catatan beserta data dompet berhasil dipulihkan.`);
     }
   } catch (error) { toast(error.message); }
 });
