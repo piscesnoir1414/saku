@@ -1,7 +1,9 @@
 # Riwayat versi Saku
 
-## 1.2.0 — 12 Desember 2026
+## 0.1.2 — 12 Desember 2026
 
+- Pilihan bulan dan tahun rekap dipisah; tombol navigasi berada di baris tersendiri pada layar kecil agar tidak bertumpuk di iPhone.
+- Nomor aplikasi disesuaikan menjadi 0.1.2 atas permintaan pemilik, menggantikan penomoran 1.2.0 yang sebelumnya dipublikasikan untuk fitur rekap. Nomor versi historis di bawah tetap mengikuti rilis saat itu.
 - Rekap Bulanan dengan pilihan bulan, total pemasukan/pengeluaran, selisih, perbandingan bulan sebelumnya, kelompok pengeluaran, dan transaksi.
 - Perubahan transaksi dan backup langsung tercermin dalam rekap; saldo awal dan nominal pindah uang dikecualikan, biaya admin dihitung sebagai pengeluaran.
 - Nominal pada kartu diukur bersama dan diperkecil secara proporsional; kartu beralih ke satu kolom jika ruang dua kolom tidak cukup.

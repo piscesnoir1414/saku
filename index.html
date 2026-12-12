@@ -64,7 +64,17 @@
 
       <section id="view-rekap" class="view" hidden>
         <div class="page-heading"><div><p class="eyebrow">BULAN DEMI BULAN</p><h1>Kenali alur uangmu<span class="accent">.</span></h1><p class="muted">Lihat pemasukan, pengeluaran, dan kebiasaan setiap bulan.</p></div></div>
-        <div class="month-toolbar"><div class="month-picker"><button id="report-prev" class="icon-button" aria-label="Bulan sebelumnya"><span data-icon="chevron-left"></span></button><label class="field" for="report-month">Bulan rekap<input id="report-month" type="month" min="1900-01" max="9999-12" required></label><button id="report-next" class="icon-button" aria-label="Bulan berikutnya"><span data-icon="chevron-right"></span></button></div><button id="report-current" class="button button-secondary">Bulan ini</button></div>
+        <div class="month-toolbar">
+          <div class="month-picker">
+            <label class="field" for="report-month">Bulan rekap<select id="report-month" aria-describedby="report-error" required></select></label>
+            <label class="field" for="report-year">Tahun<input id="report-year" type="number" inputmode="numeric" min="1900" max="9999" step="1" aria-describedby="report-error" required></label>
+          </div>
+          <div class="month-navigation" role="group" aria-label="Navigasi bulan rekap">
+            <button id="report-prev" class="icon-button" aria-label="Bulan sebelumnya"><span data-icon="chevron-left"></span></button>
+            <button id="report-current" class="button button-secondary">Bulan ini</button>
+            <button id="report-next" class="icon-button" aria-label="Bulan berikutnya"><span data-icon="chevron-right"></span></button>
+          </div>
+        </div>
         <p id="report-error" class="form-error" role="alert"></p>
         <div class="section-heading report-heading"><div><h2 id="report-heading"></h2><p id="report-period-note" class="muted"></p></div></div>
         <div class="monthly-totals" data-money-group aria-live="polite">
@@ -84,7 +94,7 @@
           <article class="settings-card"><span class="settings-icon" data-icon="upload"></span><h2>Pulihkan backup</h2><p>Pilih file backup Saku untuk mengembalikan catatanmu. Data saat ini akan diganti setelah kamu mengonfirmasi.</p><button class="button button-secondary" id="import-button">Pilih file backup</button><input id="import-file" type="file" accept=".json,application/json" hidden></article>
           <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
           <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Dompet menunjukkan tempat uang tersimpan. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total dompet, tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini. Jangan isi lagi uang yang sudah dicatat sebagai pemasukan “Saldo awal”.</p><p>Pindah uang mencatat top up GoPay atau tarik tunai tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari dompet asal dan masuk pengeluaran kebutuhan pokok.</p><p>Memindahkan tabungan ke rekening Bank milikmu cukup dicatat sebagai Pindah uang. Pengeluaran tabungan / investasi dipakai saat uang keluar dari tiga dompet yang dilacak, misalnya untuk membeli emas. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
-          <article class="settings-card wide"><h2>Tentang Saku <span data-app-version></span></h2><p>Baru di versi ini: Rekap Bulanan dengan rincian pengeluaran dan perbandingan bulan sebelumnya. Nominal pada kartu disesuaikan bersama agar tetap utuh dan seimbang, termasuk saat angkanya bertambah panjang.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Rekap tidak mereset saldo atau anggaran, dan format backup tetap versi 2.</p></article>
+          <article class="settings-card wide"><h2>Tentang Saku <span data-app-version></span></h2><p>Rekap Bulanan kini memakai pilihan bulan dan tahun terpisah agar nyaman digunakan di iPhone. Lihat rincian pengeluaran dan perbandingan bulan sebelumnya, dengan nominal kartu yang tetap utuh dan seimbang.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Rekap tidak mereset saldo atau anggaran, dan format backup tetap versi 2.</p></article>
         </div>
       </section>
     </main>

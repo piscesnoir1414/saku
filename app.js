@@ -36,7 +36,11 @@ $$('[data-app-version]').forEach(element => { element.textContent = `v${APP_VERS
 let state = normalizeState({ transactions: [] });
 let ready = false, formType = 'expense', editingId = null, toastTimer;
 let reportMonth = localDate().slice(0, 7), reportLimit = 50, followCurrentMonth = true;
-$('#report-month').value = reportMonth;
+$('#report-month').innerHTML = Array.from({ length: 12 }, (_, index) => {
+  const value = String(index + 1).padStart(2, '0');
+  const label = new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date(2026, index, 1));
+  return `<option value="${value}">${label}</option>`;
+}).join('');
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('saku-updates') : null;
 const dateLabel = (value, options = { day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat('id-ID', options).format(new Date(`${value}T12:00:00`));
 $('#today-label').textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase();
@@ -100,8 +104,11 @@ function renderReport() {
     const current = localDate().slice(0, 7);
     if (current !== reportMonth) reportLimit = 50;
     reportMonth = current;
-    $('#report-month').value = reportMonth;
   }
+  const [year, month] = reportMonth.split('-');
+  $('#report-month').value = month;
+  $('#report-year').value = year;
+  $('#report-year').removeAttribute('aria-invalid');
   const report = monthlyReport(state.transactions, reportMonth);
   $('#report-heading').textContent = monthLabel(reportMonth);
   $('#report-period-note').textContent = reportMonth === localDate().slice(0, 7) ? 'Bulan berjalan · rekap sementara, mengikuti catatan yang sudah masuk.' : 'Dihitung dari seluruh catatan bertanggal pada bulan ini.';
@@ -135,11 +142,24 @@ function selectReportMonth(month, follow = false) {
   reportMonth = month;
   followCurrentMonth = follow;
   reportLimit = 50;
-  $('#report-month').value = month;
   renderReport();
   scheduleMoneyFit();
 }
-$('#report-month').addEventListener('input', event => selectReportMonth(event.target.value));
+function selectReportPeriod() {
+  const year = $('#report-year');
+  if (!/^\d{4}$/.test(year.value) || !year.checkValidity()) {
+    $('#report-error').textContent = 'Isi tahun antara 1900 dan 9999.';
+    year.setAttribute('aria-invalid', 'true');
+    return;
+  }
+  year.removeAttribute('aria-invalid');
+  selectReportMonth(`${year.value}-${$('#report-month').value}`);
+}
+$('#report-month').addEventListener('change', selectReportPeriod);
+$('#report-year').addEventListener('change', selectReportPeriod);
+$('#report-year').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); selectReportPeriod(); }
+});
 $('#report-current').onclick = () => selectReportMonth(localDate().slice(0, 7), true);
 for (const [id, step] of [['report-prev', -1], ['report-next', 1]]) {
   $(`#${id}`).onclick = () => {
