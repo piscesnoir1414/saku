@@ -1,5 +1,12 @@
 # Riwayat versi Saku
 
+## 1.2.0 — 12 Desember 2026
+
+- Rekap Bulanan dengan pilihan bulan, total pemasukan/pengeluaran, selisih, perbandingan bulan sebelumnya, kelompok pengeluaran, dan transaksi.
+- Perubahan transaksi dan backup langsung tercermin dalam rekap; saldo awal dan nominal pindah uang dikecualikan, biaya admin dihitung sebagai pengeluaran.
+- Nominal pada kartu diukur bersama dan diperkecil secara proporsional; kartu beralih ke satu kolom jika ruang dua kolom tidak cukup.
+- Versi data dan format backup tetap 2; anggaran kumulatif 50/30/20 tidak direset setiap bulan.
+
 ## 1.1.1 — 11 Desember 2026
 
 - Ikon baru dari gambar pilihan pemilik: huruf S, kantong tersenyum, dan koin.

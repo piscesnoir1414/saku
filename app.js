@@ -1,9 +1,12 @@
-import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah, localDate, summarize, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
+import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah, localDate, summarize, monthlyReport, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
 import { openDatabase, loadState, saveState } from './storage.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const paths = {
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2m4 0h2m-8 3h2"/>',
+  'chevron-left': '<path d="m15 6-6 6 6 6"/>',
+  'chevron-right': '<path d="m9 6 6 6-6 6"/>',
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   history: '<path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/>',
@@ -32,6 +35,8 @@ $$('[data-icon]').forEach(element => { element.innerHTML = icon(element.dataset.
 $$('[data-app-version]').forEach(element => { element.textContent = `v${APP_VERSION}`; });
 let state = normalizeState({ transactions: [] });
 let ready = false, formType = 'expense', editingId = null, toastTimer;
+let reportMonth = localDate().slice(0, 7), reportLimit = 50, followCurrentMonth = true;
+$('#report-month').value = reportMonth;
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('saku-updates') : null;
 const dateLabel = (value, options = { day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat('id-ID', options).format(new Date(`${value}T12:00:00`));
 $('#today-label').textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase();
@@ -87,9 +92,95 @@ function renderHistory() {
   $('#history-list').innerHTML = records.length ? transactionRows(records) : state.transactions.length ? '<div class="empty-state"><h3>Tidak ada transaksi yang cocok</h3><p>Coba kata kunci lain atau reset filter.</p></div>' : transactionRows([]);
 }
 
+const monthLabel = month => dateLabel(`${month}-01`, { month: 'long', year: 'numeric' });
+const percentage = value => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(value);
+
+function renderReport() {
+  if (followCurrentMonth) {
+    const current = localDate().slice(0, 7);
+    if (current !== reportMonth) reportLimit = 50;
+    reportMonth = current;
+    $('#report-month').value = reportMonth;
+  }
+  const report = monthlyReport(state.transactions, reportMonth);
+  $('#report-heading').textContent = monthLabel(reportMonth);
+  $('#report-period-note').textContent = reportMonth === localDate().slice(0, 7) ? 'Bulan berjalan · rekap sementara, mengikuti catatan yang sudah masuk.' : 'Dihitung dari seluruh catatan bertanggal pada bulan ini.';
+  $('#report-prev').disabled = reportMonth === '1900-01';
+  $('#report-next').disabled = reportMonth === '9999-12';
+  $('#report-income').textContent = rupiah(report.income);
+  $('#report-expense').textContent = rupiah(report.expense);
+  $('#report-net').textContent = `${report.net > 0 ? '+' : ''}${rupiah(report.net)}`;
+  $('#report-net').classList.toggle('negative', report.net < 0);
+  for (const key of ['income', 'expense']) {
+    const { difference, percent, previous } = report.comparison[key];
+    const before = monthLabel(report.previousMonth);
+    const text = !report.previousCount ? `Belum ada catatan ${before} untuk pembanding.`
+      : !difference ? `Sama dengan ${before}${previous ? '.' : ' (Rp0).'}`
+      : percent === null ? `Naik ${rupiah(difference)} dari Rp0 pada ${before}; persentase belum tersedia.`
+      : `${difference > 0 ? 'Naik' : 'Turun'} ${rupiah(Math.abs(difference))} (${percentage(Math.abs(percent))}%) dibanding ${before}.`;
+    $(`#report-${key}-compare`).textContent = text;
+  }
+  $('#report-groups').innerHTML = report.groups.map(group => `<article class="report-group ${group.id}"><div class="report-group-heading"><span class="budget-icon">${icon(group.icon)}</span><h3>${group.name}</h3><span>${percentage(group.percent)}%</span></div><strong>${rupiah(group.used)}</strong><div class="progress-track" role="progressbar" aria-label="${group.name}, bagian pengeluaran" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${group.percent.toFixed(1)}"><span style="width:${group.percent}%"></span></div></article>`).join('');
+  const largest = report.groups.filter(group => group.used && group.used === Math.max(...report.groups.map(item => item.used)));
+  $('#report-largest').textContent = largest.length ? `Pengeluaran terbesar: ${largest.map(group => group.name).join(' dan ')} · ${rupiah(largest[0].used)}${largest.length > 1 ? ' masing-masing' : ''}.` : 'Belum ada pengeluaran pada bulan ini.';
+  $('#report-count').textContent = `${report.records.length} catatan · termasuk pindah uang; nominal pindah uang tidak masuk total bulanan.`;
+  $('#report-list').innerHTML = report.records.length ? transactionRows(report.records.slice(0, reportLimit)) : '<div class="empty-state"><span class="empty-icon">' + icon('calendar') + '</span><h3>Belum ada catatan bulan ini</h3><p>Pilih bulan lain atau catat transaksi dengan tanggal pada bulan ini.</p></div>';
+  $('#report-more').hidden = report.records.length <= reportLimit;
+}
+
+function selectReportMonth(month, follow = false) {
+  try { monthlyReport([], month); }
+  catch (error) { $('#report-error').textContent = error.message; return; }
+  $('#report-error').textContent = '';
+  reportMonth = month;
+  followCurrentMonth = follow;
+  reportLimit = 50;
+  $('#report-month').value = month;
+  renderReport();
+  scheduleMoneyFit();
+}
+$('#report-month').addEventListener('input', event => selectReportMonth(event.target.value));
+$('#report-current').onclick = () => selectReportMonth(localDate().slice(0, 7), true);
+for (const [id, step] of [['report-prev', -1], ['report-next', 1]]) {
+  $(`#${id}`).onclick = () => {
+    const [year, month] = reportMonth.split('-').map(Number);
+    const date = new Date(year, month - 1 + step, 1, 12);
+    selectReportMonth(localDate(date).slice(0, 7));
+  };
+}
+$('#report-more').onclick = () => { reportLimit += 50; renderReport(); };
+
+// Measure the actual text in the available space, with one size for each set.
+let moneyFrame;
+function scheduleMoneyFit() {
+  cancelAnimationFrame(moneyFrame);
+  moneyFrame = requestAnimationFrame(fitMoney);
+}
+function fitMoney() {
+  const fit = (elements, minimum) => {
+    elements.forEach(element => { element.style.fontSize = ''; });
+    const bases = elements.map(element => parseFloat(getComputedStyle(element).fontSize));
+    let size = Math.min(...bases);
+    const apply = () => elements.forEach(element => { element.style.fontSize = `${size}px`; });
+    apply();
+    while (size > minimum && elements.some(element => element.scrollWidth > element.clientWidth)) { size -= .5; apply(); }
+    return elements.every(element => element.scrollWidth <= element.clientWidth);
+  };
+  $$('[data-money-group]').filter(group => group.getClientRects().length).forEach(group => {
+    group.classList.remove('money-expanded');
+    const elements = [...group.querySelectorAll('[data-money]')];
+    if (!elements.length) return;
+    const minimum = Number(group.dataset.moneyMin || 17);
+    if (!fit(elements, minimum)) { group.classList.add('money-expanded'); fit(elements, 14); }
+  });
+  $$('[data-money-single]').filter(element => element.getClientRects().length).forEach(element => fit([element], 14));
+}
+window.addEventListener('resize', scheduleMoneyFit);
+document.fonts?.ready.then(scheduleMoneyFit);
+
 function render() {
   const summary = summarize(state.transactions, state.openingBalances);
-  $('#wallet-grid').innerHTML = summary.wallets.map(wallet => `<article class="wallet-card ${wallet.id}"><span class="wallet-icon">${icon(wallet.icon)}</span><h3>${wallet.name}</h3><strong class="${wallet.balance < 0 ? 'negative' : ''}">${rupiah(wallet.balance)}</strong></article>`).join('');
+  $('#wallet-grid').innerHTML = summary.wallets.map(wallet => `<article class="wallet-card ${wallet.id}"><span class="wallet-icon">${icon(wallet.icon)}</span><h3>${wallet.name}</h3><strong data-money class="${wallet.balance < 0 ? 'negative' : ''}">${rupiah(wallet.balance)}</strong></article>`).join('');
   $('#wallet-review').hidden = !state.walletReviewNeeded;
   $('#wallet-warning').hidden = !summary.wallets.some(wallet => wallet.balance < 0);
   $('#balance').textContent = rupiah(summary.balance);
@@ -104,13 +195,17 @@ function render() {
   $('#recent-list').innerHTML = transactionRows(sortTransactions(state.transactions).slice(0, 5));
   $('#backup-status').textContent = state.lastBackup ? `Backup diunduh: ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(state.lastBackup))}. Pastikan file tersimpan di tempat aman.` : 'Belum pernah membuat backup di perangkat ini.';
   renderHistory();
+  renderReport();
+  scheduleMoneyFit();
 }
 
 function changeView(view) {
-  if (!['ringkasan', 'riwayat', 'data'].includes(view)) view = 'ringkasan';
+  if (!['ringkasan', 'riwayat', 'rekap', 'data'].includes(view)) view = 'ringkasan';
   $$('.view').forEach(element => { element.hidden = element.id !== `view-${view}`; });
   $$('[data-view]').forEach(element => { element.classList.toggle('active', element.dataset.view === view); element.setAttribute('aria-current', element.dataset.view === view ? 'page' : 'false'); });
-  $('#page-label').textContent = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', data: 'Data & backup' }[view];
+  $('#page-label').textContent = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', rekap: 'Rekap bulanan', data: 'Data & backup' }[view];
+  if (view === 'rekap') renderReport();
+  scheduleMoneyFit();
   if (location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
   window.scrollTo({ top: 0 });
 }

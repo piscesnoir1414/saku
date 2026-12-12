@@ -2,7 +2,7 @@
 
 Catatan keuangan pribadi yang sederhana, berbahasa Indonesia, dan nyaman digunakan di iPhone. Saku membantu mencatat pemasukan, memahami pengeluaran, serta melihat saldo Cash, GoPay, dan Bank dalam satu tempat.
 
-**[Buka Saku](https://piscesnoir1414.github.io/saku/)** · Versi **1.1.1** · [Riwayat pembaruan](CHANGELOG.md)
+**[Buka Saku](https://piscesnoir1414.github.io/saku/)** · Versi **1.2.0** · [Riwayat pembaruan](CHANGELOG.md)
 
 ## Tentang pembuatan proyek ini
 
@@ -16,6 +16,7 @@ Saya menentukan apa yang ingin dibuat, memberikan arahan dan masukan, lalu mengg
 - Saldo terpisah untuk **Cash, GoPay, dan Bank**, serta total saldo gabungan.
 - Saldo awal tiap dompet dan pencatatan pindah uang, termasuk biaya admin.
 - Pembagian anggaran otomatis: **50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi**.
+- Rekap bulanan untuk pemasukan, pengeluaran, dan kelompok pengeluaran.
 - Pencarian serta filter riwayat berdasarkan jenis transaksi, dompet, dan bulan.
 - Unduh dan pulihkan backup sebagai file JSON.
 - Dapat ditambahkan ke layar utama iPhone dan digunakan offline setelah persiapan selesai.
@@ -29,6 +30,8 @@ Saya menentukan apa yang ingin dibuat, memberikan arahan dan masukan, lalu mengg
 5. Unduh backup secara berkala dan simpan di Files atau iCloud Drive.
 
 Saldo awal menambah saldo dompet tanpa menambah pemasukan atau anggaran. Anggaran dihitung dari seluruh pemasukan yang tercatat dan tidak direset setiap bulan.
+
+Rekap bulanan mengikuti tanggal transaksi. Pindah uang antar dompet dan saldo awal tidak dihitung sebagai arus bulanan, sedangkan biaya admin masuk pengeluaran. Jika catatan diedit, rekap bulan terkait ikut diperbarui.
 
 ## Penyimpanan data
 

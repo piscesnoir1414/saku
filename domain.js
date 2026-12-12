@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.2.0';
 export const WALLETS = [
   { id: 'cash', name: 'Cash', icon: 'wallet' },
   { id: 'gopay', name: 'GoPay', icon: 'phone' },
@@ -134,6 +134,30 @@ export function summarize(records, openingBalances = { cash: 0, gopay: 0, bank: 
 }
 
 export const sortTransactions = records => [...records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+
+export function monthlyReport(records, month) {
+  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < '1900-01' || month > '9999-12') throw new Error('Pilih bulan dan tahun yang valid.');
+  const [year, number] = month.split('-').map(Number);
+  const previousMonth = number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`;
+  const current = [], previous = [];
+  for (const record of records) {
+    if (record.date.startsWith(`${month}-`)) current.push(record);
+    else if (record.date.startsWith(`${previousMonth}-`)) previous.push(record);
+  }
+  const totals = summarize(current);
+  const before = summarize(previous);
+  const comparison = key => ({
+    previous: before[key], difference: totals[key] - before[key],
+    percent: before[key] ? (totals[key] - before[key]) / before[key] * 100 : null,
+  });
+  return {
+    month, previousMonth, income: totals.income, expense: totals.expense,
+    net: totals.income - totals.expense,
+    groups: totals.groups.map(({ id, name, icon, used }) => ({ id, name, icon, used, percent: totals.expense ? used / totals.expense * 100 : 0 })),
+    records: sortTransactions(current), previousCount: previous.length,
+    comparison: { income: comparison('income'), expense: comparison('expense') },
+  };
+}
 
 export function parseBackup(text) {
   let backup;

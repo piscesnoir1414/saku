@@ -22,6 +22,7 @@
       <nav class="navigation" aria-label="Navigasi utama">
         <button class="nav-item active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Ringkasan</span></button>
         <button class="nav-item" data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button>
+        <button class="nav-item" data-view="rekap"><span data-icon="calendar"></span><span>Rekap bulanan</span></button>
         <button class="nav-item" data-view="data"><span data-icon="folder"></span><span>Data & backup</span></button>
       </nav>
       <div class="sidebar-bottom"><span class="privacy-dot"></span> Data di perangkatmu<span class="sidebar-footnote">Ruang kecil untuk rencana besar.</span></div>
@@ -33,15 +34,15 @@
       <section id="view-ringkasan" class="view">
         <div class="page-heading"><div><p class="eyebrow" id="today-label"></p><h1>Uang tertata,<br class="mobile-break"> pikiran tenang<span class="accent">.</span></h1><p class="muted">Kenali arus uangmu, satu catatan setiap hari.</p></div><button class="button button-primary desktop-add" data-add="expense"><span data-icon="plus"></span> Catat transaksi</button></div>
 
-        <div class="overview-grid">
-          <article class="balance-card"><div class="balance-top"><span>Total saldo dompet</span><span data-icon="wallet"></span></div><p class="balance-value" id="balance">Rp0</p><p class="balance-description">Jumlah saldo Cash, GoPay, dan Bank</p><div class="balance-actions"><button data-add="income"><span data-icon="plus"></span> Pemasukan</button><button data-add="expense"><span data-icon="arrow-up-right"></span> Pengeluaran</button></div><div class="balance-decoration" aria-hidden="true"></div></article>
-          <article class="stat-card"><span class="stat-icon income-icon" data-icon="arrow-down-left"></span><p>Total pemasukan</p><strong id="income-total">Rp0</strong><span class="stat-footnote">Dari semua sumber uangmu</span></article>
-          <article class="stat-card"><span class="stat-icon expense-icon" data-icon="arrow-up-right"></span><p>Total pengeluaran</p><strong id="expense-total">Rp0</strong><span class="stat-footnote" id="expense-footnote">Termasuk uang yang disisihkan</span></article>
+        <div class="overview-grid" data-money-group>
+          <article class="balance-card"><div class="balance-top"><span>Total saldo dompet</span><span data-icon="wallet"></span></div><p class="balance-value" id="balance" data-money-single>Rp0</p><p class="balance-description">Jumlah saldo Cash, GoPay, dan Bank</p><div class="balance-actions"><button data-add="income"><span data-icon="plus"></span> Pemasukan</button><button data-add="expense"><span data-icon="arrow-up-right"></span> Pengeluaran</button></div><div class="balance-decoration" aria-hidden="true"></div></article>
+          <article class="stat-card"><span class="stat-icon income-icon" data-icon="arrow-down-left"></span><p>Total pemasukan</p><strong id="income-total" data-money>Rp0</strong><span class="stat-footnote">Dari semua sumber uangmu</span></article>
+          <article class="stat-card"><span class="stat-icon expense-icon" data-icon="arrow-up-right"></span><p>Total pengeluaran</p><strong id="expense-total" data-money>Rp0</strong><span class="stat-footnote" id="expense-footnote">Termasuk uang yang disisihkan</span></article>
         </div>
 
         <section aria-labelledby="wallet-heading">
           <div class="section-heading"><div><h2 id="wallet-heading">Uangmu tersimpan di mana?</h2><p class="muted">Tiga dompet, satu gambaran saldo.</p></div><button class="button button-secondary" data-add="transfer"><span data-icon="transfer"></span> Pindah uang</button></div>
-          <div id="wallet-grid" class="wallet-grid"></div>
+          <div id="wallet-grid" class="wallet-grid" data-money-group data-money-min="14"></div>
           <div class="wallet-tools"><button class="text-button" id="opening-button">Atur saldo awal</button><p class="muted">Pindah uang antar dompet tidak dihitung sebagai pemasukan baru.</p></div>
           <div id="wallet-review" class="wallet-notice" hidden><p>Catatan dari versi lama sementara masuk ke <strong>Cash</strong>. Total saldo tetap sama. Perbaiki dompet lewat Edit di Riwayat, atau pindahkan saldo yang sesuai ke GoPay / Bank. Hindari menambah saldo awal untuk uang yang sudah tercatat.</p><button id="dismiss-wallet-review" class="text-button">Sudah saya pahami</button></div>
           <p id="wallet-warning" class="form-error" hidden>Ada saldo dompet negatif. Periksa saldo awal dan pilihan dompet pada catatanmu.</p>
@@ -61,6 +62,21 @@
         <div class="history-summary" id="history-summary" aria-live="polite"></div><div id="history-list" class="transaction-list"></div>
       </section>
 
+      <section id="view-rekap" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">BULAN DEMI BULAN</p><h1>Kenali alur uangmu<span class="accent">.</span></h1><p class="muted">Lihat pemasukan, pengeluaran, dan kebiasaan setiap bulan.</p></div></div>
+        <div class="month-toolbar"><div class="month-picker"><button id="report-prev" class="icon-button" aria-label="Bulan sebelumnya"><span data-icon="chevron-left"></span></button><label class="field" for="report-month">Bulan rekap<input id="report-month" type="month" min="1900-01" max="9999-12" required></label><button id="report-next" class="icon-button" aria-label="Bulan berikutnya"><span data-icon="chevron-right"></span></button></div><button id="report-current" class="button button-secondary">Bulan ini</button></div>
+        <p id="report-error" class="form-error" role="alert"></p>
+        <div class="section-heading report-heading"><div><h2 id="report-heading"></h2><p id="report-period-note" class="muted"></p></div></div>
+        <div class="monthly-totals" data-money-group aria-live="polite">
+          <article class="stat-card"><span class="stat-icon income-icon" data-icon="arrow-down-left"></span><p>Pemasukan bulan ini</p><strong id="report-income" data-money>Rp0</strong><span class="stat-footnote" id="report-income-compare"></span></article>
+          <article class="stat-card"><span class="stat-icon expense-icon" data-icon="arrow-up-right"></span><p>Pengeluaran bulan ini</p><strong id="report-expense" data-money>Rp0</strong><span class="stat-footnote" id="report-expense-compare"></span></article>
+          <article class="stat-card net-card"><span class="stat-icon income-icon" data-icon="wallet"></span><p>Selisih bulan ini</p><strong id="report-net" data-money>Rp0</strong><span class="stat-footnote">Pemasukan dikurangi pengeluaran; berbeda dari total saldo dompet.</span></article>
+        </div>
+        <p class="report-note">Mengikuti tanggal transaksi dan diperbarui saat catatan diedit. Total pengeluaran mencakup tabungan yang dicatat sebagai pengeluaran. Saldo awal dan nominal pindah uang tidak dihitung; biaya admin masuk pengeluaran. Saldo dan anggaran 50/30/20 tetap berjalan tanpa reset bulanan.</p>
+        <section aria-labelledby="report-groups-heading"><div class="section-heading"><div><h2 id="report-groups-heading">Ke mana uangmu pergi?</h2><p class="muted">Persentase dari pengeluaran bulan yang dipilih.</p></div></div><div id="report-groups" class="report-groups"></div><p id="report-largest" class="report-note"></p></section>
+        <section><div class="section-heading"><div><h2>Catatan bulan ini</h2><p id="report-count" class="muted"></p></div></div><div id="report-list" class="transaction-list"></div><button id="report-more" class="button button-secondary report-more" hidden>Tampilkan lebih banyak</button></section>
+      </section>
+
       <section id="view-data" class="view" hidden>
         <div class="page-heading"><div><p class="eyebrow">MILIKMU SEPENUHNYA</p><h1>Jaga catatanmu<span class="accent">.</span></h1><p class="muted">Data tersimpan di browser pada perangkat ini.</p></div></div>
         <div class="data-grid">
@@ -68,12 +84,12 @@
           <article class="settings-card"><span class="settings-icon" data-icon="upload"></span><h2>Pulihkan backup</h2><p>Pilih file backup Saku untuk mengembalikan catatanmu. Data saat ini akan diganti setelah kamu mengonfirmasi.</p><button class="button button-secondary" id="import-button">Pilih file backup</button><input id="import-file" type="file" accept=".json,application/json" hidden></article>
           <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
           <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Dompet menunjukkan tempat uang tersimpan. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total dompet, tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini. Jangan isi lagi uang yang sudah dicatat sebagai pemasukan “Saldo awal”.</p><p>Pindah uang mencatat top up GoPay atau tarik tunai tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari dompet asal dan masuk pengeluaran kebutuhan pokok.</p><p>Memindahkan tabungan ke rekening Bank milikmu cukup dicatat sebagai Pindah uang. Pengeluaran tabungan / investasi dipakai saat uang keluar dari tiga dompet yang dilacak, misalnya untuk membeli emas. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
-          <article class="settings-card wide"><h2>Tentang Saku <span data-app-version></span></h2><p>Baru di versi ini: ikon Saku dengan huruf S, kantong tersenyum, dan koin. Ikon disesuaikan untuk layar utama dan tab browser. Fitur dompet, anggaran, serta backup tetap tersedia.</p><p class="small muted">Nomor versi berubah setiap rilis: 1.1.2 untuk perbaikan kecil berikutnya, 1.2.0 untuk fitur berikutnya. Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali.</p></article>
+          <article class="settings-card wide"><h2>Tentang Saku <span data-app-version></span></h2><p>Baru di versi ini: Rekap Bulanan dengan rincian pengeluaran dan perbandingan bulan sebelumnya. Nominal pada kartu disesuaikan bersama agar tetap utuh dan seimbang, termasuk saat angkanya bertambah panjang.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Rekap tidak mereset saldo atau anggaran, dan format backup tetap versi 2.</p></article>
         </div>
       </section>
     </main>
   </div>
-  <nav class="mobile-nav" aria-label="Navigasi seluler"><button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Ringkasan</span></button><button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button><button data-view="data"><span data-icon="folder"></span><span>Data & backup</span></button></nav>
+  <nav class="mobile-nav" aria-label="Navigasi seluler"><button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Ringkasan</span></button><button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button><button data-view="rekap"><span data-icon="calendar"></span><span>Rekap</span></button><button data-view="data"><span data-icon="folder"></span><span>Data & backup</span></button></nav>
 
   <dialog id="transaction-dialog" class="transaction-dialog"><form id="transaction-form">
     <div class="dialog-heading"><div><p class="eyebrow">SATU CATATAN BARU</p><h2 id="form-title">Catat transaksi</h2></div><button type="button" class="icon-button" id="close-form" aria-label="Tutup"><span data-icon="close"></span></button></div>
