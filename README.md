@@ -1,48 +1,62 @@
-# Saku
+[![Saku — Three wallets. One budget. Cash, GoPay and Bank.](saku-cover.png)](https://piscesnoir1414.github.io/saku/)
 
-Catatan keuangan pribadi yang sederhana, berbahasa Indonesia, dan nyaman digunakan di iPhone. Saku membantu mencatat pemasukan, memahami pengeluaran, serta melihat saldo Cash, GoPay, dan Bank dalam satu tempat.
+<p align="center">
+  <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
+  <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
+  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
+  <a href="CHANGELOG.md">Changelog · v0.2.0</a>
+</p>
 
-**[Buka Saku](https://piscesnoir1414.github.io/saku/)** · Versi **0.2.0** · [Riwayat pembaruan](CHANGELOG.md)
+**Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three.
 
-## Tentang pembuatan proyek ini
+The interface is in Bahasa Indonesia. Saku works offline after setup and saves your entries on your device. No account or bank connection is required.
 
-Saku saya buat dengan bantuan AI sepenuhnya untuk implementasi teknisnya, termasuk penulisan kode, penyusunan tampilan, dan pengujian. Ide, dasar pemikiran, kebutuhan yang ingin diselesaikan, serta arah pengembangan fiturnya berasal dari saya sendiri.
+## Panduan singkat
 
-Saya menentukan apa yang ingin dibuat, memberikan arahan dan masukan, lalu menggunakan AI untuk mewujudkannya menjadi aplikasi yang dapat digunakan. Proyek ini berangkat dari kebutuhan pribadi untuk mencatat uang dengan cara yang lebih sederhana dan sesuai kebiasaan sehari-hari.
+1. **Buka [Saku](https://piscesnoir1414.github.io/saku/).** Di iPhone, buka lewat Safari, pilih **Bagikan → Tambahkan ke Layar Utama**, lalu buka dari ikon Saku. Cek status offline di **Data & backup**.
+2. **Isi saldo awal.** Di **Ringkasan → Atur saldo awal**, masukkan uang yang sudah ada di tiap dompet. Jangan catat lagi sebagai pemasukan.
+3. **Catat transaksi.** Pilih **Pemasukan** saat menerima gaji, **Pengeluaran** saat berbelanja, atau **Pindah uang** untuk tarik tunai dan isi saldo GoPay.
+4. **Periksa pengeluaran.** Cari, edit, atau hapus catatan di **Riwayat**. Di **Rekap**, pilih bulan dan ketuk kategori untuk melihat nominal serta persentasenya.
 
-## Fitur utama
+**Contoh isi saldo GoPay:** kamu memindahkan Rp100.000 dari Bank ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo Bank berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
 
-- Pencatatan pemasukan dan pengeluaran, termasuk edit dan hapus transaksi.
-- Saldo terpisah untuk **Cash, GoPay, dan Bank**, serta total saldo gabungan.
-- Saldo awal tiap dompet dan pencatatan pindah uang, termasuk biaya admin.
-- Pembagian anggaran otomatis: **50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi**.
-- Rekap bulanan untuk pemasukan, pengeluaran, dan kelompok pengeluaran.
-- Grafik pengeluaran per kategori dan perbandingan rentang tanggal yang sama selama bulan berjalan.
-- Tema gelap mengikuti perangkat. Ikon mata menyamarkan nominal di Ringkasan, Riwayat, dan Rekap. Formulir dan backup tetap memuat nilai asli.
-- Pencarian serta filter riwayat berdasarkan jenis transaksi, dompet, dan bulan.
-- Unduh dan pulihkan backup sebagai file JSON.
-- Dapat ditambahkan ke layar utama iPhone dan digunakan offline setelah persiapan selesai.
+> [!IMPORTANT]
+> **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Untuk memulihkan, pilih **Pilih file backup**. Setelah dikonfirmasi, isi file akan menggantikan catatan di perangkat tersebut.
 
-## Cara menggunakan
+## How the budget works
 
-1. Buka **https://piscesnoir1414.github.io/saku/** melalui Safari di iPhone atau browser di komputer.
-2. Atur saldo awal Cash, GoPay, dan Bank, lalu mulai mencatat transaksi. Jangan masukkan lagi uang yang sudah dicatat sebagai pemasukan.
-3. Gunakan **Pindah uang** untuk top up GoPay atau tarik tunai. Perpindahan antar dompet tidak dihitung sebagai pemasukan baru; biaya admin dicatat sebagai pengeluaran.
-4. Untuk memasang di iPhone, pilih **Bagikan → Tambahkan ke Layar Utama**. Periksa kesiapan offline di **Data & backup**.
-5. Unduh backup secara berkala dan simpan di Files atau iCloud Drive.
+Wallets tell you **where the money is**. The 50/30/20 budget tells you **what it’s for**. Each new income entry adds to three spending limits. For example, a salary of Rp5.000.000 adds:
 
-Saldo awal menambah saldo dompet tanpa menambah pemasukan atau anggaran. Anggaran dihitung dari seluruh pemasukan yang tercatat dan tidak direset setiap bulan.
+| Budget | Share | Allocation |
+| :--- | ---: | ---: |
+| Needs · Kebutuhan pokok | 50% | Rp2.500.000 |
+| Wants · Keinginan | 30% | Rp1.500.000 |
+| Savings & investments · Tabungan & investasi | 20% | Rp1.000.000 |
 
-Rekap bulanan mengikuti tanggal transaksi. Pindah uang antar dompet dan saldo awal tidak dihitung sebagai arus bulanan, sedangkan biaya admin masuk pengeluaran. Jika catatan diedit, rekap bulan terkait ikut diperbarui.
+**The budget carries over from month to month.** Opening balances and transfers between wallets don’t increase your budget. Transfer fees count toward needs. Record a savings expense when money leaves the tracked wallets, such as when you buy gold.
 
-## Penyimpanan data
+Monthly reports follow transaction dates. The category chart covers the whole selected month. For the current month, the comparison chart uses the same number of days in both months, so you can compare spending so far with the previous month.
 
-Saku tidak memerlukan akun. Catatan keuangan disimpan secara lokal di browser pada perangkat yang digunakan melalui IndexedDB. Aplikasi tidak menyinkronkan transaksi antarperangkat dan tidak terhubung ke rekening Bank atau akun GoPay.
+## Privacy and offline use
 
-Mengganti perangkat, browser, atau alamat situs tidak otomatis membawa catatan lama. Menghapus data situs dapat menghapus catatan. Gunakan fitur backup untuk memindahkan atau memulihkan data. File backup berisi catatan keuanganmu, jadi simpan secara pribadi.
+- **Local records.** Transactions stay in your browser’s IndexedDB. Saku doesn’t sync between devices, access your accounts, or move money.
+- **Hidden amounts.** The eye button masks amounts in the overview, history, and reports. Forms and JSON backups still show the original values. Keep backup files private.
+- **Offline access.** A service worker caches the app after the first online visit. To pick up an update, open Saku online, close all Saku windows and tabs, then reopen it. Check the version in **Data & backup**.
 
-## Teknologi dan pembaruan
+## Run locally
 
-Saku menggunakan HTML, CSS, dan JavaScript, dengan service worker untuk penggunaan offline. Situs ini dipublikasikan melalui GitHub Pages. Berkas aplikasi di repository ini dapat disajikan langsung oleh hosting statis, tanpa langkah build.
+Saku uses HTML, CSS, and vanilla JavaScript. With Git and Python 3 installed, serve the repository directly:
 
-Nomor versi terlihat di bagian bawah Ringkasan dan halaman Data & backup. Setelah pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali agar versi baru aktif. Daftar perubahan tersedia di [CHANGELOG.md](CHANGELOG.md).
+```sh
+git clone https://github.com/piscesnoir1414/saku.git
+cd saku
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). This local copy has its own storage, separate from the [GitHub Pages app](https://piscesnoir1414.github.io/saku/).
+
+The [interface](app.js), [budget calculations](domain.js), [local storage](storage.js), and [offline cache](sw.js) run entirely in the browser. There’s no build step.
+
+## Why I built Saku
+
+I wanted a simple way to track everyday spending across cash, GoPay, and my bank account without counting a top-up as new income. I came up with the idea, defined the features, and guided the design. I used AI for the full technical implementation, including the interface, code, and testing.
