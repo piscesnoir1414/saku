@@ -4,7 +4,7 @@ let database;
 export function openDatabase() {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) return reject(new Error('Penyimpanan browser tidak tersedia. Gunakan Safari biasa dan aktifkan penyimpanan situs.'));
-    const request = indexedDB.open('saku-personal', 2);
+    const request = indexedDB.open('saku-personal', 3);
     request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains('state')) request.result.createObjectStore('state'); };
     request.onerror = () => reject(new Error('Penyimpanan tidak bisa dibuka. Periksa pengaturan browser.'));
     request.onblocked = () => reject(new Error('Tutup tab Saku lainnya lalu muat ulang.'));
@@ -19,18 +19,32 @@ export function loadState() {
     request.onsuccess = () => {
       try {
         const value = request.result || { transactions: [], lastBackup: null };
-        resolve(normalizeState(value));
+        const state = normalizeState(value);
+        if (request.result && value.schemaVersion !== 3) {
+          // Upgrade legacy records without overwriting another tab's newer edits.
+          updateState(current => current).then(resolve, reject);
+        } else resolve(state);
       } catch (error) { reject(error); }
     };
     request.onerror = () => reject(new Error('Data tidak berhasil dibaca. Muat ulang aplikasi.'));
   });
 }
 
-export function saveState(state) {
+// Read and write inside one IndexedDB transaction, including on browsers without Web Locks.
+export function updateState(change) {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction('state', 'readwrite');
-    transaction.objectStore('state').put(normalizeState(state), 'main');
-    transaction.oncomplete = resolve;
+    const store = transaction.objectStore('state');
+    const request = store.get('main');
+    let next;
+    request.onsuccess = () => {
+      try {
+        const current = normalizeState(request.result ?? { transactions: [] });
+        next = normalizeState(change(current));
+        store.put(next, 'main');
+      } catch (error) { transaction.abort(); reject(error); }
+    };
+    transaction.oncomplete = () => resolve(next);
     transaction.onabort = () => reject(new Error('Data belum tersimpan. Penyimpanan mungkin penuh; buat backup lalu coba lagi.'));
     transaction.onerror = () => {}; // The abort handler reports the failure after rollback.
   });

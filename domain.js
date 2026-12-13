@@ -1,4 +1,7 @@
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.5.0';
+export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
+export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
+export const FREQUENCIES = { daily: 'Harian', weekly: 'Mingguan', monthly: 'Bulanan', yearly: 'Tahunan' };
 export const WALLETS = [
   { id: 'cash', name: 'Cash', icon: 'wallet' },
   { id: 'gopay', name: 'GoPay', icon: 'phone' },
@@ -66,7 +69,12 @@ export function validateTransaction(raw) {
     fee = raw.fee ?? 0;
     if (!Number.isSafeInteger(fee) || fee < 0 || fee > MAX_AMOUNT) throw new Error('Biaya admin harus berupa rupiah bulat, mulai dari 0, maksimal Rp1 triliun.');
   }
-  return { id: raw.id, type: raw.type, amount: raw.amount, date: raw.date, source, category, wallet, ...(raw.type === 'transfer' ? { toWallet, fee } : {}), note: raw.note.trim(), createdAt: raw.createdAt };
+  const record = { id: raw.id, type: raw.type, amount: raw.amount, date: raw.date, source, category, wallet, ...(raw.type === 'transfer' ? { toWallet, fee } : {}), note: raw.note.trim(), createdAt: raw.createdAt };
+  if (raw.goalId !== undefined) {
+    if (categoryOf(category)?.group !== 'savings' || typeof raw.goalId !== 'string' || !raw.goalId) throw new Error('Target hanya dapat ditautkan ke tabungan atau investasi.');
+    record.goalId = raw.goalId;
+  }
+  return record;
 }
 
 export function validateTransactions(records) {
@@ -91,17 +99,107 @@ export function validateOpeningBalances(raw = { cash: 0, gopay: 0, bank: 0 }) {
   }));
 }
 
+function planList(rows, validate) {
+  if (!Array.isArray(rows) || rows.length > 500) throw new Error('Format rencana tidak valid atau lebih dari 500 entri.');
+  const ids = new Set();
+  return rows.map(row => {
+    if (typeof row?.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(row.id) || ids.has(row.id)) throw new Error('ID rencana tidak valid atau ganda.');
+    ids.add(row.id);
+    if (typeof row.name !== 'string' || !row.name.trim() || row.name.length > 60) throw new Error('Isi nama rencana, maksimal 60 karakter.');
+    return { ...validate(row), name: row.name.trim(), id: row.id };
+  });
+}
+
+function validateGoal({ amount, deadline, icon, color }) {
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT) throw new Error('Isi target antara Rp1 dan Rp1 triliun.');
+  if (deadline !== '' && !validDate(deadline)) throw new Error('Tanggal target tidak valid.');
+  if (!GOAL_ICONS.includes(icon) || !GOAL_COLORS.includes(color)) throw new Error('Ikon atau warna target tidak valid.');
+  return { amount, deadline, icon, color };
+}
+
+function validateSchedule(row) {
+  const { frequency, anchor, paused } = row;
+  if (typeof frequency !== 'string' || !Object.hasOwn(FREQUENCIES, frequency) || typeof paused !== 'boolean') throw new Error('Pengulangan tidak valid.');
+  if (!Number.isInteger(anchor) || anchor < 1 || anchor > 31 || !row.wallet) throw new Error('Detail jadwal tidak lengkap.');
+  if (row.goalId !== undefined && typeof row.name === 'string' && row.name.trim().length > 60) throw new Error('Nama jadwal maksimal 60 karakter.');
+  const record = validateTransaction(row);
+  if (['monthly','yearly'].includes(frequency)) {
+    const [year, month, day] = row.date.split('-').map(Number);
+    if (day !== Math.min(anchor, new Date(year, month, 0).getDate())) throw new Error('Tanggal jadwal tidak sesuai.');
+  }
+  return { ...record, frequency, anchor, paused };
+}
+
+// Use local calendar days, keeping the original day across short months and leap years.
+export function nextDueDate({ date, frequency, anchor }) {
+  const [year, month, day] = date.split('-').map(Number);
+  const next = new Date(year, month - 1, day, 12);
+  if (frequency === 'daily' || frequency === 'weekly') next.setDate(day + (frequency === 'daily' ? 1 : 7));
+  else {
+    const target = month - 1 + (frequency === 'monthly' ? 1 : 12);
+    const targetYear = year + Math.floor(target / 12);
+    next.setFullYear(targetYear, target % 12, Math.min(anchor, new Date(targetYear, target % 12 + 1, 0).getDate()));
+  }
+  return !Number.isFinite(next.getTime()) || next.getFullYear() > 9999 ? null : localDate(next);
+}
+
+export function advanceSchedule(state, expected, transaction = null, today = localDate()) {
+  const rule = state.schedules.find(item => item.id === expected.id);
+  if (!rule || rule.paused || rule.date > today || JSON.stringify(rule) !== JSON.stringify(expected)) throw new Error('Jadwal sudah berubah atau belum jatuh tempo. Periksa kembali di Rencana.');
+  const date = nextDueDate(rule);
+  const schedules = state.schedules.flatMap(item => item.id !== rule.id ? [item] : date ? [{ ...rule, date }] : []);
+  if (!transaction) return { ...state, schedules };
+  return { ...state, schedules, transactions: [...state.transactions, transaction], lastWallet: transaction.wallet };
+}
+
+export function removeGoal(state, id) {
+  const unlink = item => {
+    if (item.goalId !== id) return item;
+    const { goalId, ...rest } = item;
+    return rest;
+  };
+  return { ...state, goals: state.goals.filter(goal => goal.id !== id), transactions: state.transactions.map(unlink), schedules: state.schedules.map(unlink) };
+}
+
+const monthIndex = date => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+export function goalProgress({ goals, transactions }, today = localDate()) {
+  const totals = new Map(goals.map(goal => [goal.id, { saved: 0, first: today, count: 0 }]));
+  for (const row of transactions) {
+    const total = totals.get(row.goalId);
+    if (!total || row.date > today) continue;
+    total.saved += row.amount;
+    total.count++;
+    if (row.date < total.first) total.first = row.date;
+  }
+  return goals.map(goal => {
+    const { saved, first, count } = totals.get(goal.id);
+    const remaining = Math.max(0, goal.amount - saved);
+    const months = goal.deadline && goal.deadline >= today ? monthIndex(goal.deadline) - monthIndex(today) + 1 : 0;
+    const monthly = months && remaining ? Math.ceil(remaining / months) : null;
+    const elapsed = monthIndex(today) - monthIndex(first) + 1;
+    const finish = saved && remaining && elapsed >= 2 ? monthIndex(today) + Math.ceil(remaining * elapsed / saved) : null;
+    const estimate = finish && finish < 120000 ? `${Math.floor(finish / 12)}-${String(finish % 12 + 1).padStart(2, '0')}` : null;
+    return { ...goal, saved, count, remaining, monthly, estimate, progress: Math.min(100, Math.floor(saved / goal.amount * 100)) };
+  });
+}
+
 export function normalizeState(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('Format data Saku tidak valid.');
-  if (raw.schemaVersion !== undefined && raw.schemaVersion !== 2) throw new Error('Versi data Saku belum didukung. Perbarui aplikasi.');
-  if (raw.schemaVersion === 2 && (!raw.openingBalances || !Array.isArray(raw.transactions) || raw.transactions.some(record => !record || record.wallet === undefined))) throw new Error('Data dompet pada catatan tidak lengkap.');
+  if (raw.schemaVersion !== undefined && ![2, 3].includes(raw.schemaVersion)) throw new Error('Versi data Saku belum didukung. Perbarui aplikasi.');
+  if (raw.schemaVersion && (!raw.openingBalances || !Array.isArray(raw.transactions) || raw.transactions.some(record => !record || record.wallet === undefined))) throw new Error('Data dompet pada catatan tidak lengkap.');
   const legacy = Array.isArray(raw.transactions) && raw.transactions.some(record => record && record.wallet === undefined);
   const transactions = validateTransactions(raw.transactions);
+  const goals = planList(raw.schemaVersion === 3 ? raw.goals : raw.goals ?? [], validateGoal);
+  const schedules = planList(raw.schemaVersion === 3 ? raw.schedules : raw.schedules ?? [], validateSchedule);
+  const targetIds = new Set(goals.map(goal => goal.id));
+  for (const rows of [transactions, schedules]) {
+    if (rows.some(row => row.goalId && !targetIds.has(row.goalId))) throw new Error('Target tabungan tidak ditemukan. Periksa kembali rencana.');
+  }
   const openingBalances = validateOpeningBalances(raw.openingBalances);
   const magnitude = transactions.reduce((total, record) => total + record.amount + (record.fee || 0), Object.values(openingBalances).reduce((a, b) => a + b, 0));
   if (!Number.isSafeInteger(magnitude)) throw new Error('Total nominal melebihi batas perhitungan aman.');
   return {
-    schemaVersion: 2, transactions, openingBalances,
+    schemaVersion: 3, transactions, openingBalances, goals, schedules,
     walletReviewNeeded: raw.walletReviewNeeded === true || legacy,
     lastWallet: walletOf(raw.lastWallet) ? raw.lastWallet : 'cash',
     lastBackup: typeof raw.lastBackup === 'string' && Number.isFinite(Date.parse(raw.lastBackup)) ? raw.lastBackup : null,
@@ -233,10 +331,10 @@ export function monthlyReport(records, month, today = localDate()) {
 export function parseBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { throw new Error('File bukan JSON yang valid. Pilih file backup Saku.'); }
-  if (!backup || backup.app !== 'saku' || ![1, 2].includes(backup.version)) throw new Error('File bukan backup Saku versi yang didukung.');
+  if (!backup || backup.app !== 'saku' || ![1, 2, 3].includes(backup.version)) throw new Error('File bukan backup Saku versi yang didukung.');
   if (backup.version === 1) {
     if (!Array.isArray(backup.transactions) || backup.transactions.some(record => !record || !['income', 'expense'].includes(record.type))) throw new Error('Format transaksi backup lama tidak valid.');
     return normalizeState({ transactions: backup.transactions.map(({ wallet, ...record }) => record) });
   }
-  return normalizeState({ ...backup, schemaVersion: 2, lastBackup: null });
+  return normalizeState({ ...backup, schemaVersion: backup.version, lastBackup: null });
 }

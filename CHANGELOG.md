@@ -1,5 +1,14 @@
 # Riwayat versi Saku
 
+## 0.5.0 — 13 Desember 2026 · Target tabungan & transaksi rutin
+
+- **Target tabungan:** buat beberapa target dengan ikon, warna, nominal, dan tenggat opsional. Progres hanya menghitung transaksi pengeluaran Tabungan & investasi yang ditautkan; mengedit atau menghapus transaksi menghitung ulang progres. Total transaksi tetap dihitung sekali di saldo dan anggaran 50/30/20.
+- Lihat saran setoran bulanan, perkiraan waktu target tercapai setelah ada riwayat menabung yang cukup, dan notifikasi ketika target selesai. Setoran lama dapat ditautkan lewat Edit di Riwayat. Target bisa dihapus tanpa menghapus transaksi; tautan riwayatnya dilepas.
+- **Transaksi rutin:** simpan pemasukan, pengeluaran, atau pindah uang pada jadwal harian, mingguan, bulanan, atau tahunan. Jadwal lokal adalah pengingat, bukan transaksi. Konfirmasi mencatat satu kejadian; melewati, menjeda, atau menghapus jadwal tidak mengubah saldo.
+- Jadwal yang terlambat diproses satu tanggal setiap kali dikonfirmasi atau dilewati. Hari bulanan dipertahankan saat melewati bulan pendek; pengulangan tahunan mengikuti hari dan bulan asal termasuk 29 Februari. Tidak ada pengisian otomatis atau pencatatan tanpa persetujuan.
+- Data IndexedDB dimigrasikan ke skema 3 tanpa menghapus catatan. Backup versi 3 mencakup target dan jadwal; versi 1 dan 2 tetap didukung. Perubahan tersimpan atomik antar tab dan jadwal jatuh tempo yang sudah diproses tidak dapat dikonfirmasi dua kali.
+- Navigasi Rencana ditambahkan pada HP dan desktop. Progres, saran, dan nominal jadwal mengikuti penyamaran nominal; semua catatan tetap tersimpan lokal dan dapat dipakai offline.
+
 ## 0.3.0 — 13 Desember 2026
 
 - Saku Insight menampilkan hingga tiga pesan prioritas di Ringkasan. Geser kartu atau gunakan panah, lalu pilih **Lihat detail** untuk membuka seluruh analisis.

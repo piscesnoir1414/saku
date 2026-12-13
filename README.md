@@ -4,12 +4,12 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.3.0</a>
+  <a href="CHANGELOG.md">Changelog · v0.5.0</a>
 </p>
 
-**Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three.
+**Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three. The interface is in Bahasa Indonesia.
 
-The interface is in Bahasa Indonesia. Saku works offline after setup and saves your entries on your device. No account or bank connection is required.
+Saku works offline after setup and saves your entries on your device. No account or bank connection is required.
 
 ## Panduan singkat
 
@@ -27,7 +27,7 @@ The interface is in Bahasa Indonesia. Saku works offline after setup and saves y
 
 Di **Ringkasan**, geser kartu Saku Insight untuk membaca hingga tiga pesan. Ketuk **Lihat detail** untuk melihat rata-rata harian, kategori belanja terbesar, perbandingan dengan bulan lalu, dan progres anggaran.
 
-Saku calculates these insights on your device. Daily spending includes needs, wants, and transfer fees. Savings and investments count toward your savings goal. Monthly reports still show all recorded expenses.
+Saku calculates these insights on your device. Daily spending includes needs, wants, and transfer fees. Savings and investments count toward your savings allocation. Monthly reports still show all recorded expenses.
 
 The forecast appears after you record spending on seven different dates this month. It uses all elapsed calendar days, including days without spending. The comparison uses the same date range in both months and requires spending in each period.
 
@@ -45,10 +45,18 @@ Wallets tell you **where the money is**. The 50/30/20 budget tells you **what it
 
 Monthly reports follow transaction dates. The category chart covers the whole selected month. For the current month, the comparison chart uses the same number of days in both months, so you can compare spending so far with the previous month.
 
+## Target tabungan & transaksi rutin
+
+Di **Rencana → Target tabungan**, buat target dengan nominal dan tenggat opsional. Tautkan catatan Tabungan & investasi yang sudah ada melalui Edit di Riwayat, atau pilih target ketika mencatat setoran baru. Progres mengambil jumlah transaksi yang ditautkan—bukan saldo dompet atau angka 20%—jadi setiap setoran hanya dihitung sekali. Kamu bisa melihat saran setoran per bulan dan estimasi waktu berdasarkan riwayat menabung. Mengedit atau menghapus setoran memperbarui progres; menghapus target hanya melepas tautan.
+
+Di **Rencana → Transaksi rutin**, simpan pemasukan, pengeluaran, atau pindah uang berulang. Saku menampilkan satu pengingat yang jatuh tempo atau tanggal berikutnya. Konfirmasi mencatat satu transaksi; lewati, jeda, atau hapus jadwal tidak mengubah saldo. Bila jadwal terlewat saat aplikasi tidak dibuka, proses tanggalnya satu per satu. Tanggal 29–31 dijaga saat bulan lebih pendek, lalu kembali ke tanggal asal pada bulan berikutnya.
+
+Both features run on-device. Saku never records recurring transactions automatically. Backup version 3 includes goals and schedules; existing version 1 and 2 backups remain supported.
+
 ## Privacy and offline use
 
 - **Local records.** Transactions stay in your browser’s IndexedDB. Saku doesn’t sync between devices, access your accounts, or move money.
-- **Hidden amounts.** The eye button masks amounts in the overview, history, and reports. Forms and JSON backups still show the original values. Keep backup files private.
+- **Hidden amounts.** The eye button masks amounts in the overview, history, reports, and plans. Forms and JSON backups still show the original values. Keep backup files private.
 - **Offline access.** A service worker caches the app after the first online visit. To pick up an update, open Saku online, close all Saku windows and tabs, then reopen it. Check the version in **Data & backup**.
 
 ## Run locally
