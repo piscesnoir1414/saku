@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.6.0';
+export const APP_VERSION = '0.7.0';
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
 export const FREQUENCIES = { daily: 'Harian', weekly: 'Mingguan', monthly: 'Bulanan', yearly: 'Tahunan' };
@@ -149,7 +149,7 @@ export function advanceSchedule(state, expected, transaction = null, today = loc
   const date = nextDueDate(rule);
   const schedules = state.schedules.flatMap(item => item.id !== rule.id ? [item] : date ? [{ ...rule, date }] : []);
   if (!transaction) return { ...state, schedules };
-  return { ...state, schedules, transactions: [...state.transactions, transaction], lastWallet: transaction.wallet };
+  return { ...state, schedules, transactions: [...state.transactions, transaction], lastWallet: transaction.wallet, lastType: transaction.type };
 }
 
 export function removeGoal(state, id) {
@@ -183,6 +183,34 @@ export function goalProgress({ goals, transactions }, today = localDate()) {
   });
 }
 
+export const HOME_SECTIONS = { actions: 'Aksi cepat', insight: 'Saku Insight', plans: 'Rencana', wallets: 'Dompet saya', budget: 'Sisa anggaran', recent: 'Catatan terakhir' };
+export const ACCENTS = { original: 'Saku Original', ocean: 'Ocean', lavender: 'Lavender', sunset: 'Sunset', blossom: 'Blossom', graphite: 'Graphite' };
+export const AVATARS = { smile: 'Senyum', wink: 'Kedip', happy: 'Ceria', cool: 'Kacamata' };
+
+export function preferences(input) {
+  const p = input && typeof input === 'object' ? input : {};
+  const option = (key, choices) => choices.includes(p[key]) ? p[key] : choices[0];
+  const keys = Object.keys(HOME_SECTIONS);
+  const sections = value => Array.isArray(value) ? [...new Set(value.filter(key => keys.includes(key)))] : [];
+  const order = sections(p.order);
+  const photo = typeof p.photo === 'string' && p.photo.length <= 160000 && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(p.photo) ? p.photo : '';
+  const avatar = option('avatar', [...Object.keys(AVATARS), 'initials', 'photo']);
+  return {
+    name: typeof p.name === 'string' ? Array.from(p.name.trim().replace(/\s+/g, ' ')).slice(0, 32).join('') : '',
+    avatar: avatar === 'photo' && !photo ? 'smile' : avatar, photo: avatar === 'photo' ? photo : '',
+    mode: option('mode', ['system', 'light', 'dark']), accent: option('accent', Object.keys(ACCENTS)),
+    motion: option('motion', ['system', 'minimal', 'active']), mascot: option('mascot', ['dynamic', 'static', 'off']),
+    wallet: walletOf(p.wallet) ? p.wallet : 'last', quick: option('quick', ['expense', 'income', 'last']),
+    visibility: option('visibility', ['last', 'hide', 'show']),
+    order: [...order, ...keys.filter(key => !order.includes(key))], hidden: sections(p.hidden),
+  };
+}
+
+export function greeting(name, hour = new Date().getHours()) {
+  const time = hour < 4 || hour >= 18 ? 'malam' : hour < 11 ? 'pagi' : hour < 15 ? 'siang' : 'sore';
+  return `Selamat ${time}${name ? `, ${name}` : ''} 👋`;
+}
+
 export function normalizeState(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('Format data Saku tidak valid.');
   if (raw.schemaVersion !== undefined && ![2, 3].includes(raw.schemaVersion)) throw new Error('Versi data Saku belum didukung. Perbarui aplikasi.');
@@ -202,6 +230,8 @@ export function normalizeState(raw) {
     schemaVersion: 3, transactions, openingBalances, goals, schedules,
     walletReviewNeeded: raw.walletReviewNeeded === true || legacy,
     lastWallet: walletOf(raw.lastWallet) ? raw.lastWallet : 'cash',
+    lastType: ['income', 'expense', 'transfer'].includes(raw.lastType) ? raw.lastType : 'expense',
+    preferences: preferences(raw.preferences),
     lastBackup: typeof raw.lastBackup === 'string' && Number.isFinite(Date.parse(raw.lastBackup)) ? raw.lastBackup : null,
   };
 }
@@ -406,13 +436,18 @@ export function monthlyReport(records, month, today = localDate()) {
   };
 }
 
-export function parseBackup(text) {
+export function readBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { throw new Error('File bukan JSON yang valid. Pilih file backup Saku.'); }
   if (!backup || backup.app !== 'saku' || ![1, 2, 3].includes(backup.version)) throw new Error('File bukan backup Saku versi yang didukung.');
   if (backup.version === 1) {
     if (!Array.isArray(backup.transactions) || backup.transactions.some(record => !record || !['income', 'expense'].includes(record.type))) throw new Error('Format transaksi backup lama tidak valid.');
-    return normalizeState({ transactions: backup.transactions.map(({ wallet, ...record }) => record) });
+    return { state: normalizeState({ transactions: backup.transactions.map(({ wallet, ...record }) => record) }), hasProfile: false };
   }
-  return normalizeState({ ...backup, schemaVersion: backup.version, lastBackup: null });
+  const hasProfile = backup.version === 3 && !!backup.preferences && typeof backup.preferences === 'object' && !Array.isArray(backup.preferences);
+  return { state: normalizeState({ ...backup, schemaVersion: backup.version, lastBackup: null }), hasProfile };
+}
+
+export function parseBackup(text) {
+  return readBackup(text).state;
 }

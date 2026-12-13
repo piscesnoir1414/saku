@@ -1,11 +1,15 @@
-import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
+import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, readBackup } from './domain.js';
 import { FREQUENCIES, GOAL_COLORS, GOAL_ICONS, advanceSchedule, goalProgress, removeGoal, nextDueDate } from './domain.js';
 import { openDatabase, loadState, updateState } from './storage.js';
 import { advancedReport, reportRange, reportCSV } from './domain.js';
+import { renderPersonalization, setupPersonalization, setExpression } from './personalization.js';
+import { greeting } from './domain.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const paths = {
+  settings: '<path d="m10 2 4 0 .6 2.6 2.1 1.2 2.6-.7 2 3.5-1.9 2v2.8l1.9 2-2 3.5-2.6-.7-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.7-2-3.5 1.9-2v-2.8l-1.9-2 2-3.5 2.6.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3.5"/>',
+  palette: '<path d="M13 2a10 10 0 1 0 0 20q3 0 1-4t4-4c7 0 4-12-5-12Z"/><path stroke-width="3" d="M7 10h.01M11 6.8h.01M16 8h.01"/>',
   chart: '<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V9"/>',
   target: '<circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-9m-3 3V3l3-2v3h3l-2 3Z"/>',
   repeat: '<path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"/>',
@@ -61,6 +65,12 @@ function updateEyes() {
   }
 }
 updateEyes();
+setupPersonalization({ commit, toast });
+function applyVisibility() {
+  if (state.preferences.visibility !== 'last') masked = state.preferences.visibility === 'hide';
+  else try { masked = localStorage.getItem(privacyKey) === 'true'; } catch { /* Session only. */ }
+  updateEyes();
+}
 window.addEventListener('storage', event => {
   if (event.key !== privacyKey) return;
   masked = event.newValue === 'true';
@@ -198,7 +208,7 @@ function showInsight(index) {
   $('#insight-title').textContent = title;
   $('#insight-text').textContent = text;
   $('#insight-count').textContent = slides.length > 1 ? `${slideIndex + 1} / ${slides.length}` : '';
-  $('#insight-mouth').setAttribute('d', { good: 'M26 43q6 10 12 0', calm: 'M27 44q5 5 10 0', warn: 'M28 45h8', alert: 'M27 47q5-6 10 0' }[tone]);
+  $('#insight-mouth').setAttribute('d', { good: 'M26 43q6 10 12 0', calm: 'M27 44q5 5 10 0', warn: 'M28 45h8', alert: 'M27 47q5-6 10 0' }[state.preferences.mascot === 'static' ? 'calm' : tone]);
   $$('#insight-dots button').forEach((button, i) => {
     button.setAttribute('aria-pressed', String(i === slideIndex));
     button.onclick = () => showInsight(i);
@@ -484,9 +494,21 @@ function fitMoney() {
 window.addEventListener('resize', scheduleMoneyFit);
 document.fonts?.ready.then(scheduleMoneyFit);
 
+let celebration, celebrationTimer;
+function celebrate(mood) {
+  celebration = mood;
+  setExpression(summarize(state.transactions), true, mood);
+  clearTimeout(celebrationTimer);
+  celebrationTimer = setTimeout(() => {
+    celebration = null;
+    setExpression(summarize(state.transactions), state.transactions.length);
+  }, 12000);
+}
 function render() {
+  renderPersonalization(state.preferences);
   $('#today-label').textContent = dateLabel(localDate(), {weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const summary = summarize(state.transactions, state.openingBalances);
+  setExpression(summary, state.transactions.length, celebration);
   renderInsights(summary);
   renderPlans();
   $('#wallet-grid').innerHTML = summary.wallets.map(wallet => `<article class="wallet-card ${wallet.id}"><span class="wallet-icon">${icon(wallet.icon)}</span><h3>${wallet.name}</h3><strong data-money class="${wallet.balance < 0 ? 'negative' : ''}">${rupiah(wallet.balance)}</strong></article>`).join('');
@@ -516,16 +538,16 @@ function renderActiveReport() {
 }
 
 function changeView(view) {
-  if (!['ringkasan', 'riwayat', 'rekap', 'laporan', 'rencana', 'data'].includes(view)) view = 'ringkasan';
+  if (!['ringkasan', 'riwayat', 'rekap', 'laporan', 'rencana', 'pengaturan', 'data'].includes(view)) view = 'ringkasan';
   const report = view === 'rekap' || view === 'laporan';
   $$('.view').forEach(element => { element.hidden = element.id !== `view-${report ? 'rekap' : view}`; });
-  $('.topbar .eye').hidden = view === 'ringkasan' || view === 'data';
+  $('.topbar .eye').hidden = ['ringkasan','data','pengaturan'].includes(view);
   $$('[data-view]').forEach(element => {
-    const active = element.dataset.view === (report ? 'laporan' : view);
+    const active = element.dataset.view === (report ? 'laporan' : view === 'data' ? 'pengaturan' : view);
     element.classList.toggle('active', active);
     element.setAttribute('aria-current', active ? 'page' : 'false');
   });
-  $('#page-label').textContent = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', laporan: 'Laporan', rekap: 'Rekap bulanan', rencana: 'Rencana', data: 'Data & backup' }[view];
+  $('#page-label').textContent = { ringkasan: 'Beranda', riwayat: 'Riwayat', laporan: 'Laporan', rekap: 'Rekap bulanan', rencana: 'Rencana', pengaturan: 'Pengaturan', data: 'Data & backup' }[view];
   if (report) {
     $('#monthly-panel').hidden = view !== 'rekap';
     $('#analysis-panel').hidden = view !== 'laporan';
@@ -738,8 +760,8 @@ function openForm(type, record = null, mode = 'transaction') {
   $('#target-goal').innerHTML = '<option value="">Tanpa target</option>' + state.goals.map(goal => `<option value="${goal.id}">${escapeHTML(goal.name)}</option>`).join('');
   $('#target-goal').value = record?.goalId || '';
   $('#note').value = record?.note || (occurrence ? record.name : '');
-  $('#wallet').value = record?.wallet || state.lastWallet;
-  $('#to-wallet').value = record?.toWallet || (state.lastWallet === 'gopay' ? 'bank' : 'gopay');
+  $('#wallet').value = record?.wallet || (state.preferences.wallet === 'last' ? state.lastWallet : state.preferences.wallet);
+  $('#to-wallet').value = record?.toWallet || ($('#wallet').value === 'gopay' ? 'bank' : 'gopay');
   $('#transfer-fee').value = record?.fee ? record.fee.toLocaleString('id-ID') : '';
   $('#form-error').textContent = '';
   updateType(record?.type || type);
@@ -765,7 +787,14 @@ document.addEventListener('click', async event => {
   const target = event.target.closest('button');
   if (!target) return;
   if (target.dataset.view || target.dataset.go) changeView(target.dataset.view || target.dataset.go);
-  if (target.dataset.add) openForm(target.dataset.add);
+  if (target.dataset.info) {
+    changeView('data');
+    $(`#${target.dataset.info}`).closest('article').scrollIntoView({ block: 'center' });
+  }
+  if (target.dataset.add) {
+    const quick = state.preferences.quick === 'last' ? state.lastType : state.preferences.quick;
+    openForm(target.dataset.add === 'default' ? quick : target.dataset.add);
+  }
   if (target.dataset.type) updateType(target.dataset.type);
   if (target.dataset.edit) {
     const record = state.transactions.find(record => record.id === target.dataset.edit);
@@ -811,14 +840,18 @@ $('#transaction-form').addEventListener('submit', async event => {
       }
       if (editingId && !latest.transactions.some(item => item.id === editingId)) throw new Error('Transaksi ini sudah dihapus di tab lain. Tutup form dan periksa riwayat.');
       const transactions = editingId ? latest.transactions.map(item => item.id === editingId ? record : item) : [...latest.transactions, record];
-      return { ...latest, lastWallet: record.wallet, transactions };
+      return { ...latest, lastWallet: record.wallet, lastType: record.type, transactions };
     });
     $('#transaction-dialog').close();
     if (mode === 'schedule') {
       if (!rule && goalId) $('.plan-switch [data-plan=routines]').click();
       return toast('Jadwal tersimpan. Saldo belum berubah.');
     }
-    if (goalId && !wasComplete && goalProgress(state).some(g => g.id === goalId && !g.remaining)) return toast('Target tercapai! Selamat, tabunganmu sudah cukup.');
+    if (!editingId && record.type === 'income') celebrate('happy');
+    if (goalId && !wasComplete && goalProgress(state).some(g => g.id === goalId && !g.remaining)) {
+      celebrate('celebrate');
+      return toast('Target tercapai! Selamat, tabunganmu sudah cukup.');
+    }
     if (mode === 'occurrence') {
       const next = nextDueDate(rule);
       return toast(next ? `Transaksi dicatat. Jadwal berikutnya ${dateLabel(next)}.` : 'Transaksi terakhir dicatat.');
@@ -842,6 +875,7 @@ $('#opening-button').onclick = () => {
   $('#opening-dialog').showModal();
 };
 $('#close-opening').onclick = () => $('#opening-dialog').close();
+$('#settings-opening').onclick = () => $('#opening-button').click();
 $('#opening-form').addEventListener('submit', async event => {
   event.preventDefault();
   if ($('#save-opening').disabled) return;
@@ -886,9 +920,11 @@ $('#import-file').addEventListener('change', async event => {
   if (!file) return;
   try {
     if (file.size > 25 * 1024 * 1024) throw new Error('File terlalu besar. Maksimal 25 MB.');
-    const restored = parseBackup(await file.text());
-    if (await confirmAction('Pulihkan data backup?', `Seluruh catatan, saldo awal, target dan jadwal saat ini akan diganti. File berisi ${restored.transactions.length} transaksi, ${restored.goals.length} target dan ${restored.schedules.length} jadwal.${restored.walletReviewNeeded ? ' Catatan lama sementara masuk Cash; periksa pilihan dompet setelah pemulihan.' : ''} Simpan backup data saat ini terlebih dahulu jika masih diperlukan.`, 'Ganti & pulihkan')) {
-      await commit(() => ({ ...restored, lastBackup: null }));
+    const { state: restored, hasProfile } = readBackup(await file.text());
+    if (await confirmAction('Pulihkan data backup?', `Seluruh catatan, saldo awal, target dan jadwal saat ini akan diganti.${hasProfile ? ' Profil dan preferensi juga akan dipulihkan.' : ' Profil dan preferensi saat ini dipertahankan.'} File berisi ${restored.transactions.length} transaksi, ${restored.goals.length} target dan ${restored.schedules.length} jadwal.${restored.walletReviewNeeded ? ' Catatan lama sementara masuk Cash; periksa pilihan dompet setelah pemulihan.' : ''} Simpan backup data saat ini terlebih dahulu jika masih diperlukan.`, 'Ganti & pulihkan')) {
+      await commit(latest => ({ ...restored, preferences: hasProfile ? restored.preferences : latest.preferences, lastBackup: null }));
+      applyVisibility();
+      render();
       toast(`${restored.transactions.length} catatan beserta data dompet berhasil dipulihkan.`);
     }
   } catch (error) { toast(error.message); }
@@ -907,6 +943,7 @@ function scheduleDayChange() {
   dayTimer = setTimeout(() => { render(); scheduleDayChange(); }, Math.max(100, next - Date.now()));
 }
 scheduleDayChange();
+setInterval(() => { $('#greeting').textContent = greeting(state.preferences.name); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); scheduleDayChange(); } });
 window.addEventListener('hashchange', () => changeView(location.hash.slice(1)));
 const connection = () => {
@@ -922,6 +959,7 @@ render();
 try {
   await openDatabase();
   state = await loadState();
+  applyVisibility();
   ready = true;
   render();
   navigator.storage?.persist?.().catch(() => {});

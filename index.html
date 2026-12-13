@@ -24,7 +24,7 @@
         <button class="nav-item" data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button>
         <button class="nav-item" data-view="laporan"><span data-icon="chart"></span><span>Laporan</span></button>
         <button class="nav-item" data-view="rencana"><span data-icon="target"></span><span>Rencana</span></button>
-        <button class="nav-item" data-view="data"><span data-icon="folder"></span><span>Data & backup</span></button>
+        <button class="nav-item" data-view="pengaturan"><span data-icon="settings"></span><span>Pengaturan</span></button>
       </nav>
       <div class="sidebar-bottom"><span class="privacy-dot"></span> Data di perangkatmu<span class="sidebar-footnote">Ruang kecil untuk rencana besar.</span></div>
     </aside>
@@ -35,11 +35,11 @@
         <span class="breadcrumb">Keuangan pribadi <span>/</span> <b id="page-label">Ringkasan</b></span>
         <button class="eye icon-button" aria-label="Sembunyikan nominal"></button>
         <span class="local-badge"><span class="privacy-dot"></span><span id="connection-label">Tersimpan lokal</span></span>
-        <button class="mobile-data" data-view="data"><span data-icon="folder"></span>Data &amp; backup</button>
+        <button class="mobile-data" data-view="pengaturan" aria-label="Pengaturan"><span data-icon="settings"></span></button>
       </header>
 
       <section id="view-ringkasan" class="view">
-        <div class="page-heading"><div><h1>Ringkasan</h1><p class="muted" id="today-label"></p></div><button class="button button-primary desktop-add" data-add="expense"><span data-icon="plus"></span> Catat transaksi</button></div>
+        <div class="page-heading"><div class="welcome"><button class="avatar" data-settings="profile" aria-label="Edit profil"></button><div><h1 id="greeting">Halo 👋</h1><p class="muted" id="today-label"></p></div></div><button class="button button-primary desktop-add" data-add="default"><span data-icon="plus"></span> Catat transaksi</button></div>
 
         <div class="overview-grid">
           <article class="balance-card">
@@ -54,13 +54,14 @@
             </div>
             <p id="expense-footnote" class="balance-description"></p>
           </article>
-          <div class="quick-actions">
+          <div class="quick-actions" data-home="actions">
             <button data-add="income"><span data-icon="arrow-down-left"></span>Pemasukan</button>
             <button data-add="expense"><span data-icon="arrow-up-right"></span>Pengeluaran</button>
             <button data-add="transfer"><span data-icon="transfer"></span>Pindah uang</button>
           </div>
         </div>
-        <section class="insight-card" aria-labelledby="insight-heading" aria-roledescription="karusel">
+        <div id="home-sections">
+        <section class="insight-card" data-home="insight" aria-labelledby="insight-heading" aria-roledescription="karusel">
           <div class="insight-head"><h2 id="insight-heading"><span data-icon="sparkles"></span>Saku Insight</h2><span id="insight-count"></span></div>
           <div class="insight-slide" aria-live="polite" aria-atomic="true">
             <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -78,11 +79,11 @@
             <button class="text-button" id="open-insight" aria-haspopup="dialog">Lihat detail <span data-icon="chevron-right"></span></button>
           </div>
         </section>
-        <nav class="plan-links" aria-label="Rencana saya">
+        <nav class="plan-links" data-home="plans" aria-label="Rencana saya">
           <button data-plan="goals"><span data-icon="target"></span><span>Target tabungan<small id="goal-preview"></small></span></button>
           <button data-plan="routines"><span data-icon="repeat"></span><span>Transaksi rutin<small id="routine-preview"></small></span></button>
         </nav>
-        <section class="wallet-panel" aria-labelledby="wallet-heading">
+        <section class="wallet-panel" data-home="wallets" aria-labelledby="wallet-heading">
           <div class="section-heading"><h2 id="wallet-heading">Dompet saya</h2><button class="text-button" id="opening-button">Atur saldo awal</button></div>
           <div id="wallet-grid" class="wallet-grid" data-money-group data-money-min="14"></div>
           <div class="wallet-tools"><p class="muted">Pindah uang antar dompet tidak dihitung sebagai pemasukan baru.</p></div>
@@ -90,11 +91,14 @@
           <p id="wallet-warning" class="form-error" hidden>Ada saldo dompet negatif. Periksa saldo awal dan pilihan dompet pada catatanmu.</p>
         </section>
 
+        <section data-home="budget">
         <div class="section-heading"><div><h2>Sisa anggaran</h2><p class="muted">Dari seluruh pemasukan, tanpa reset bulanan.</p></div><span class="rule-badge">50 / 30 / 20</span></div>
         <div class="budget-grid" data-money-group id="budget-grid"></div>
         <p class="budget-note"><span data-icon="info"></span> Anggaran bertambah saat ada pemasukan. Pengeluaran mengurangi sisa jatah kelompoknya; tidak direset setiap bulan.</p>
 
-        <section class="recent-section"><div class="section-heading"><div><h2>Catatan terakhir</h2><p class="muted">Lima transaksi terbaru.</p></div><button class="text-button" data-go="riwayat">Lihat semua <span aria-hidden="true">↗</span></button></div><div id="recent-list" class="transaction-list"></div></section>
+        </section>
+        <section class="recent-section" data-home="recent"><div class="section-heading"><div><h2>Catatan terakhir</h2><p class="muted">Lima transaksi terbaru.</p></div><button class="text-button" data-go="riwayat">Lihat semua <span aria-hidden="true">↗</span></button></div><div id="recent-list" class="transaction-list"></div></section>
+        </div>
         <footer class="page-footer">Pelan-pelan, yang penting tercatat.<span>Saku <span data-app-version></span> · Keuangan pribadimu</span></footer>
       </section>
 
@@ -194,14 +198,33 @@
         </section>
       </section>
 
+      <section id="view-pengaturan" class="view" hidden>
+        <div class="page-heading"><h1>Pengaturan<span class="accent">.</span></h1></div>
+        <button class="profile-card" data-settings="profile"><span class="avatar"></span><span><b id="profile-title"></b><small>Edit profil dan avatar</small></span><span data-icon="chevron-right"></span></button>
+        <div class="setting-columns">
+          <section><h2>Personalisasi</h2><div class="setting-list">
+            <button data-settings="theme"><span data-icon="palette"></span><span>Tampilan & tema<small id="theme-label"></small></span></button>
+            <button data-settings="home"><span data-icon="dashboard"></span><span>Sesuaikan Beranda<small id="home-label"></small></span></button>
+            <button data-settings="mascot"><span data-icon="sparkles"></span><span>Maskot Saku<small id="mascot-label"></small></span></button>
+            <button data-settings="defaults"><span data-icon="wallet"></span><span>Preferensi transaksi<small id="defaults-label"></small></span></button>
+          </div></section>
+          <section><h2>Data & aplikasi</h2><div class="setting-list">
+            <button data-go="data"><span data-icon="folder"></span><span>Data & backup<small>Unduh atau pulihkan data</small></span></button>
+            <button id="settings-opening"><span data-icon="bank"></span><span>Atur saldo awal</span></button>
+            <button data-info="offline-status"><span data-icon="phone"></span><span>Status offline<small id="settings-offline"></small></span></button>
+            <button data-info="about-saku"><span data-icon="info"></span><span>Tentang Saku<small data-app-version></small></span></button>
+          </div></section>
+        </div>
+      </section>
       <section id="view-data" class="view" hidden>
-        <div class="page-heading"><div><h1>Data & backup<span class="accent">.</span></h1><p class="muted">Data tersimpan di browser pada perangkat ini.</p></div></div>
+        <button class="text-button settings-back" data-go="pengaturan">‹ Pengaturan</button>
+        <div class="page-heading"><div><h1>Data & backup<span class="accent">.</span></h1><p class="muted">Backup mencakup catatan, profil, foto avatar, dan preferensi di perangkat ini.</p></div></div>
         <div class="data-grid">
           <article class="settings-card"><span class="settings-icon" data-icon="download"></span><h2>Backup data</h2><p>Simpan seluruh transaksi sebagai file. Lakukan secara berkala dan sebelum berganti perangkat atau menghapus data Safari.</p><p class="small muted" id="backup-status">Belum pernah membuat backup di perangkat ini.</p><button class="button button-primary" id="export-button">Unduh backup</button></article>
           <article class="settings-card"><span class="settings-icon" data-icon="upload"></span><h2>Pulihkan backup</h2><p>Pilih file backup Saku untuk mengembalikan catatanmu. Data saat ini akan diganti setelah kamu mengonfirmasi.</p><button class="button button-secondary" id="import-button">Pilih file backup</button><input id="import-file" type="file" accept=".json,application/json" hidden></article>
           <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
           <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Dompet menunjukkan tempat uang tersimpan. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total dompet, tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini. Jangan isi lagi uang yang sudah dicatat sebagai pemasukan “Saldo awal”.</p><p>Pindah uang mencatat top up GoPay atau tarik tunai tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari dompet asal dan masuk pengeluaran kebutuhan pokok.</p><p>Memindahkan tabungan ke rekening Bank milikmu cukup dicatat sebagai Pindah uang. Pengeluaran tabungan / investasi dipakai saat uang keluar dari tiga dompet yang dilacak, misalnya untuk membeli emas. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
-          <article class="settings-card wide"><h2>Tentang Saku <span data-app-version></span></h2><p>Ketuk ikon mata untuk menyamarkan nominal di Ringkasan, Riwayat, Laporan, dan Rencana. Nilai asli tetap ada di formulir dan file backup.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Backup versi 3 menyertakan target dan jadwal. Backup versi 1 dan 2 tetap bisa dipulihkan.</p></article>
+          <article class="settings-card wide" id="about-saku"><h2>Tentang Saku <span data-app-version></span></h2><p>Ketuk ikon mata untuk menyamarkan nominal di Beranda, Riwayat, Laporan, dan Rencana. Nilai asli tetap ada di formulir dan file backup.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Backup versi 3 menyertakan target dan jadwal. Backup versi 1 dan 2 tetap bisa dipulihkan.</p></article>
         </div>
       </section>
     </main>
@@ -209,11 +232,45 @@
   <nav class="mobile-nav" aria-label="Navigasi seluler">
     <button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Beranda</span></button>
     <button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button>
-    <button class="quick-add" data-add="expense" aria-label="Catat transaksi"><span data-icon="plus"></span></button>
+    <button class="quick-add" data-add="default" aria-label="Catat transaksi"><span data-icon="plus"></span></button>
     <button data-view="laporan"><span data-icon="chart"></span><span>Laporan</span></button>
     <button data-view="rencana"><span data-icon="target"></span><span>Rencana</span></button>
   </nav>
 
+  <dialog class="transaction-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <div class="dialog-heading"><h2 id="settings-title"></h2><button class="icon-button" type="button" id="close-settings" data-icon="close" aria-label="Tutup" autofocus></button></div>
+      <fieldset data-panel="profile" hidden>
+        <div class="profile-preview"><span class="avatar" id="avatar-preview"></span><strong id="greeting-preview"></strong></div>
+        <label class="field">Nama panggilan<input name="name" maxlength="32" autocomplete="nickname" placeholder="Opsional"></label>
+        <div id="avatar-options" class="pick-grid"></div>
+        <input type="file" id="photo-file" accept="image/*" hidden>
+        <button class="text-button" type="button" id="choose-photo">Pilih foto dari galeri</button>
+        <p class="muted">Foto dipotong persegi dan diperkecil di perangkat. Pilih avatar lain lalu simpan untuk menghapus foto dari profil.</p>
+      </fieldset>
+      <fieldset data-panel="theme" hidden>
+        <label class="field">Mode tampilan<select name="mode"><option value="system">Ikuti sistem</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
+        <p class="field">Warna aksen</p><div id="accent-options" class="pick-grid"></div>
+        <label class="field">Animasi<select name="motion"><option value="system">Ikuti sistem</option><option value="minimal">Minimal</option><option value="active">Aktif</option></select></label>
+      </fieldset>
+      <fieldset data-panel="home" hidden>
+        <p class="muted">Sapaan dan saldo selalu di atas. Geser pegangan atau gunakan panah untuk mengatur urutan.</p>
+        <div id="section-options"></div><button id="home-reset" class="text-button" type="button">Kembalikan ke bawaan</button>
+      </fieldset>
+      <fieldset data-panel="mascot" hidden>
+        <div id="mascot-demo" class="profile-preview"></div>
+        <label class="field">Maskot di Beranda<select name="mascot"><option value="dynamic">Dinamis</option><option value="static">Statis</option><option value="off">Sembunyikan</option></select></label>
+        <p class="muted">Dalam mode dinamis, ekspresi kantong mengikuti transaksi, sisa anggaran, dan pencapaian target. Avatar profil bisa dipilih terpisah.</p>
+      </fieldset>
+      <fieldset data-panel="defaults" hidden>
+        <label class="field">Dompet utama<select name="wallet"></select></label>
+        <label class="field">Transaksi saat mengetuk +<select name="quick"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option><option value="last">Terakhir digunakan</option></select></label>
+        <label class="field">Nominal saat membuka Saku<select name="visibility"><option value="last">Ikuti kondisi terakhir</option><option value="hide">Sembunyikan</option><option value="show">Tampilkan</option></select></label>
+      </fieldset>
+      <p class="form-error" id="settings-error" role="alert"></p>
+      <button class="button button-primary full-width" id="settings-save">Simpan</button>
+    </form>
+  </dialog>
   <dialog id="insight-dialog" class="transaction-dialog" aria-labelledby="insight-detail-title">
     <div class="dialog-heading"><div><p class="eyebrow" id="insight-date"></p><h2 id="insight-detail-title">Saku Insight</h2></div><button class="icon-button" id="close-insight" aria-label="Tutup analisis" data-icon="close" autofocus></button></div>
     <div id="insight-detail"></div>

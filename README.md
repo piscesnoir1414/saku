@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.6.0</a>
+  <a href="CHANGELOG.md">Changelog · v0.7.0</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three. The interface is in Bahasa Indonesia.
@@ -14,16 +14,24 @@ Saku works offline after setup and saves your entries on your device. No account
 ## Panduan singkat
 
 1. **Buka [Saku](https://piscesnoir1414.github.io/saku/).** Di iPhone, buka lewat Safari, pilih **Bagikan → Tambahkan ke Layar Utama**, lalu buka dari ikon Saku. Cek status offline di **Data & backup**.
-2. **Isi saldo awal.** Di **Ringkasan → Atur saldo awal**, masukkan uang yang sudah ada di tiap dompet. Jangan catat lagi sebagai pemasukan.
+2. **Isi saldo awal.** Di **Beranda → Atur saldo awal**, masukkan uang yang sudah ada di tiap dompet. Jangan catat lagi sebagai pemasukan.
 3. **Catat transaksi.** Pilih **Pemasukan** saat menerima gaji, **Pengeluaran** saat berbelanja, atau **Pindah uang** untuk tarik tunai dan isi saldo GoPay.
 4. **Periksa pengeluaran.** Cari, edit, atau hapus catatan di **Riwayat**. Buka **Laporan → Rekap bulanan** untuk melihat satu bulan penuh atau **Analisis** untuk membandingkan beberapa bulan.
 
-Di HP, tombol **+** berada di tengah navigasi bawah. Buka **Data & backup** dari kanan atas layar.
+Di HP, tombol **+** berada di tengah navigasi bawah. Ketuk roda gigi di kanan atas untuk membuka **Pengaturan → Data & backup**.
 
 **Contoh isi saldo GoPay:** kamu memindahkan Rp100.000 dari Bank ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo Bank berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
 
 > [!IMPORTANT]
 > **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Untuk memulihkan, pilih **Pilih file backup**. Setelah dikonfirmasi, isi file akan menggantikan catatan di perangkat tersebut.
+
+## Personalisasi
+
+Ketuk avatar di **Beranda** atau buka [Pengaturan](https://piscesnoir1414.github.io/saku/#pengaturan). Isi nama panggilan jika ingin disapa dengan nama. Pilih avatar maskot, inisial, atau foto dari galeri. Foto dipotong persegi dan diperkecil menjadi 256 × 256 piksel di perangkat.
+
+Pilih warna aksen, mode tampilan, animasi, dan ekspresi maskot. Di **Sesuaikan Beranda**, geser pegangan atau gunakan panah untuk mengurutkan bagian. Centang bagian yang ingin ditampilkan. Sapaan dan saldo selalu terlihat. Catatan terakhir menampilkan hingga lima transaksi.
+
+Di **Preferensi transaksi**, pilih dompet utama, jenis transaksi tombol **+**, dan tampilan nominal saat membuka aplikasi. Backup JSON menyertakan profil, foto avatar, dan pengaturan. File lama tanpa profil mempertahankan preferensi perangkat saat dipulihkan.
 
 ## Laporan lanjutan
 
@@ -35,7 +43,7 @@ Saat nominal terlihat, **CSV** mengunduh ringkasan sesuai rentang grafik. Gunaka
 
 ## Saku Insight
 
-Di **Ringkasan**, geser kartu Saku Insight untuk membaca hingga tiga pesan. Ketuk **Lihat detail** untuk melihat rata-rata harian, kategori belanja terbesar, perbandingan dengan bulan lalu, dan progres anggaran.
+Di **Beranda**, geser kartu Saku Insight untuk membaca hingga tiga pesan. Ketuk **Lihat detail** untuk melihat rata-rata harian, kategori belanja terbesar, perbandingan dengan bulan lalu, dan progres anggaran.
 
 Saku calculates these insights on your device. Daily spending includes needs, wants, and transfer fees. Savings and investments count toward your savings allocation. Monthly reports still show all recorded expenses.
 

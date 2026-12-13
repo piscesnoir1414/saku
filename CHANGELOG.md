@@ -1,5 +1,13 @@
 # Riwayat versi Saku
 
+## 0.7.0 — 13 Desember 2026 · Personalisasi
+
+- Ketuk avatar di Beranda untuk mengganti nama panggilan, memilih satu dari empat maskot, memakai inisial, atau memilih foto. Sapaan selalu aktif dan mengikuti jam perangkat.
+- Ikon roda gigi membuka Pengaturan. Pilih enam warna aksen, mode terang, gelap atau sistem, serta tingkat animasi. Maskot di Beranda bisa dinamis, statis, atau disembunyikan.
+- Geser bagian Beranda atau gunakan panah untuk mengubah urutan. Centang bagian yang ingin terlihat. Saldo dan sapaan selalu di atas. Catatan terakhir tetap memuat maksimal lima transaksi.
+- Tentukan dompet, jenis transaksi tombol + dan tampilan nominal saat membuka aplikasi. Pengaturan juga menyediakan akses ke saldo awal, status offline, dan Data & backup.
+- Backup versi 3 menyertakan profil, foto yang diperkecil di perangkat, dan preferensi. Pemulihan file lama tanpa profil mempertahankan preferensi saat ini. Backup versi 1 dan 2 tetap didukung.
+
 ## 0.6.0 — 13 Desember 2026 · Laporan lanjutan
 
 - Di HP, lima tombol bawah menempatkan **+** di tengah Beranda, Riwayat, Laporan, dan Rencana. **Data & backup** ada di kanan atas.
