@@ -1,4 +1,4 @@
-import { APP_VERSION, CATEGORIES, WALLETS, MAX_TRANSACTIONS, localDate, normalizeState, validateTransaction } from './domain.js';
+import { APP_VERSION, CATEGORIES, WALLETS, MAX_TRANSACTIONS, localDate, normalizeState, validateTransaction, providerOf } from './domain.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byID = rows => new Map(rows.map(r => [r.id, r]));
@@ -6,7 +6,7 @@ const day = date => Date.parse(localDate(new Date(date))) / 86400000;
 
 // Keep backup bookkeeping on the device, outside the portable backup.
 export function backupJSON({ backup, lastBackup, ...data }, exportedAt) {
-  return JSON.stringify({ ...data, app: 'saku', version: 3, appVersion: APP_VERSION, exportedAt });
+  return JSON.stringify({ ...data, app: 'saku', version: 4, appVersion: APP_VERSION, exportedAt });
 }
 
 export function trackChanges(before, next, now = new Date().toISOString()) {
@@ -18,7 +18,7 @@ export function trackChanges(before, next, now = new Date().toISOString()) {
     old.delete(row.id);
   }
   changes += old.size;
-  for (const key of ['goals','schedules','openingBalances','preferences','walletReviewNeeded']) {
+  for (const key of ['goals','schedules','wallets','openingBalances','preferences','walletReviewNeeded','walletMigration']) {
     if (!same(before[key], next[key])) changes++;
   }
   const status = next.backup;
@@ -45,7 +45,7 @@ export function confirmSaved(state, revision, exportedAt) {
 }
 
 const clean = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-const keyOf = row => JSON.stringify([row.date, row.type, row.wallet, row.amount, row.toWallet]);
+const keyOf = row => JSON.stringify([row.date, row.type, row.wallet, row.amount, row.delta, row.toWallet]);
 const content = ({ id, createdAt, ...row }) => row;
 const identical = (a, b) => same(content(a), content(b));
 
@@ -89,17 +89,27 @@ export function reviewRows(state, inputs) {
   });
 }
 
-export function mergeRows(state, selected) {
+export function mergeRows(state, selected, source = state) {
   const rows = byID(state.transactions);
   for (const item of selected) {
     if (!['new','similar','conflict'].includes(item.status)) throw new Error('Periksa lagi transaksi yang dipilih.');
     rows.set(item.row.id, item.row);
   }
-  return normalizeState({ ...state, transactions: [...rows.values()] });
+  const wallets = [...state.wallets];
+  const known = new Set(wallets.map(wallet => wallet.id));
+  const openingBalances = { ...state.openingBalances };
+  const referenced = new Set(selected.flatMap(item => [item.row.wallet, item.row.toWallet].filter(Boolean)));
+  for (const wallet of source.wallets || []) {
+    if (known.has(wallet.id) || !referenced.has(wallet.id)) continue;
+    known.add(wallet.id);
+    wallets.push(wallet);
+    openingBalances[wallet.id] = source.openingBalances?.[wallet.id] ?? 0;
+  }
+  return normalizeState({ ...state, wallets, openingBalances, transactions: [...rows.values()] });
 }
 
 export function restoreState(current, file, mode, selected = []) {
-  if (mode === 'merge') return mergeRows(current, selected);
+  if (mode === 'merge') return mergeRows(current, selected, file?.state || current);
   if (mode === 'profile' && file.hasProfile) return { ...current, preferences: file.state.preferences };
   if (mode !== 'replace') throw new Error('Pilih cara pemulihan yang tersedia.');
   return { ...file.state, preferences: file.hasProfile ? file.state.preferences : current.preferences,
@@ -110,10 +120,11 @@ export function checkPreview(latest, revision) {
   if (latest.backup.revision !== revision) throw new Error('Data perangkat berubah. Buka ulang pratinjau untuk melihat saldo terbaru.');
 }
 
-export const types = { income: 'Pemasukan', expense: 'Pengeluaran', transfer: 'Transfer' };
+export const types = { income: 'Pemasukan', expense: 'Pengeluaran', transfer: 'Transfer', adjustment: 'Penyesuaian saldo' };
 export const columns = {
   id: ['ID','id transaksi','transaction id'], date: ['Tanggal','date','tanggal transaksi'],
   type: ['Jenis','type','jenis transaksi','transaction type'], wallet: ['Dompet','wallet','payment method','metode pembayaran','dompet asal','rekening'],
+  delta: ['Perubahan saldo','delta','adjustment','saldo disesuaikan'],
   amount: ['Nominal','amount','jumlah','nilai'], source: ['Sumber','source','sumber pemasukan'],
   category: ['Kategori','category'], toWallet: ['Tujuan','destination','dompet tujuan','to wallet'],
   fee: ['Biaya admin','fee','admin fee'], note: ['Catatan','description','deskripsi','note','notes','keterangan'],
@@ -125,12 +136,21 @@ const escapeCell = value => {
   if (/^\s*[=+@\-']/.test(text)) text = "'" + text;
   return /[",;\n\r]/.test(text) ? `"${text.replaceAll('"','""')}"` : text;
 };
-const findValue = (values, text) => values.find(v => clean(v.name) === clean(text) || clean(v.id) === clean(text))?.id;
-export function transactionCSV(rows = []) {
+const walletLabel = wallet => `${wallet.name} · ${providerOf(wallet.provider)?.name || wallet.provider} · ${wallet.id}`;
+const findValue = (values, text) => values.find(v => clean(v.name) === clean(text) || clean(v.id) === clean(text) ||
+  (v.group && clean(walletLabel(v)) === clean(text)))?.id;
+export function transactionCSV(rows = [], wallets = WALLETS) {
   const header = keys.map(key => columns[key][0]).join(',');
+  const walletCounts = new Map();
+  for (const wallet of wallets) walletCounts.set(wallet.name, (walletCounts.get(wallet.name) || 0) + 1);
   const lines = rows.map(row => {
-    const title = (values, id) => values.find(v => v.id === id)?.name;
-    const fields = { ...row, type: types[row.type], wallet: title(WALLETS, row.wallet), toWallet: title(WALLETS, row.toWallet), category: title(CATEGORIES, row.category) };
+    const title = (values, id) => {
+      const value = values.find(item => item.id === id);
+      if (!value) return undefined;
+      return value.group && walletCounts.get(value.name) > 1
+        ? walletLabel(value) : value.name;
+    };
+    const fields = { ...row, type: types[row.type] || row.type, delta: row.delta ?? '', wallet: title(wallets, row.wallet), toWallet: title(wallets, row.toWallet), category: title(CATEGORIES, row.category) };
     return keys.map(key => escapeCell(fields[key])).join(',');
   });
   return [header, ...lines].join('\r\n');
@@ -177,6 +197,10 @@ function amount(value, format) {
   if (!/^\d+$/.test(text)) throw new Error('Periksa nominal atau biaya admin dan format angka. Gunakan rupiah bulat.');
   return Number(text);
 }
+function signedAmount(value, format) {
+  const text = value.replace(/^\s+|\s+$/g, '');
+  return (text.startsWith('-') ? -1 : 1) * amount(text.replace(/^-/, ''), format);
+}
 function csvDate(value, format) {
   const parts = value.split(/[./-]/);
   if (parts.length !== 3) return value;
@@ -188,13 +212,13 @@ function csvDate(value, format) {
   return parts.map(part => part.padStart(2,'0')).join('-');
 }
 
-export function mapCSV(csv, mapping, { dates, numbers, aliases = new Map() } = {}) {
+export function mapCSV(csv, mapping, { dates, numbers, aliases = new Map(), wallets = WALLETS } = {}) {
   const missing = ['date','amount','wallet','type'].filter(key => !(mapping[key] >= 0));
   if (missing.length) throw new Error(`Cocokkan kolom ${missing.map(key => columns[key][0]).join(', ')}.`);
   const used = Object.values(mapping).filter(index => index >= 0);
   if (used.length !== new Set(used).size) throw new Error('Gunakan kolom yang berbeda untuk setiap isian.');
   const unknown = new Map();
-  const choices = { type: Object.entries(types).map(([id,name]) => ({id,name})), wallet: WALLETS, toWallet: WALLETS, category: CATEGORIES };
+  const choices = { type: Object.entries(types).map(([id,name]) => ({id,name})), wallet: wallets, toWallet: wallets, category: CATEGORIES };
   const inputs = csv.lines.map(({ fields, line }) => {
     try {
       if (fields.length !== csv.headers.length) throw new Error('Jumlah kolom berbeda dengan judul.');
@@ -213,11 +237,15 @@ export function mapCSV(csv, mapping, { dates, numbers, aliases = new Map() } = {
       row.id ||= crypto.randomUUID();
       row.createdAt = row.createdAt ? Number(row.createdAt) : Date.now();
       row.amount = amount(row.amount, numbers);
+      if (row.type === 'adjustment') {
+        row.delta = signedAmount(String(row.delta || row.amount), numbers);
+        row.amount = Math.abs(row.delta);
+      }
       row.fee = row.fee ? amount(row.fee, numbers) : 0;
       if (row.type !== 'transfer' && row.fee) throw new Error('Biaya admin hanya untuk transfer.');
       row.date = csvDate(row.date, dates);
       if (!row.goalId) delete row.goalId;
-      return { line, row: validateTransaction(row) };
+      return { line, row: validateTransaction(row, wallets) };
     } catch (error) { return { line, error: error.message }; }
   });
   return { inputs, unknown };

@@ -1,26 +1,30 @@
-[![Saku — Three wallets. One budget. Cash, GoPay and Bank.](saku-cover.png)](https://piscesnoir1414.github.io/saku/)
+[![Saku — Three groups. One budget. Cash, E-Wallet and Bank.](saku-cover.png)](https://piscesnoir1414.github.io/saku/)
 
 <p align="center">
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.8.0</a>
+  <a href="CHANGELOG.md">Changelog · v0.9.0</a>
 </p>
 
-**Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three. The interface is in Bahasa Indonesia.
+**Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across three groups: **Cash, E-Wallet, and Bank**. Add multiple Indonesian providers or your own accounts, then see balances together or individually. The interface is in Bahasa Indonesia.
 
 Saku works offline after setup and saves your entries on your device. No account or bank connection is required.
 
 ## Panduan singkat
 
 1. **Buka [Saku](https://piscesnoir1414.github.io/saku/).** Di iPhone, buka lewat Safari, pilih **Bagikan → Tambahkan ke Layar Utama**, lalu buka dari ikon Saku. Cek status offline di **Data & backup**.
-2. **Isi saldo awal.** Di **Beranda → Atur saldo awal**, masukkan uang yang sudah ada di tiap dompet. Jangan catat lagi sebagai pemasukan.
-3. **Catat transaksi.** Pilih **Pemasukan** saat menerima gaji, **Pengeluaran** saat berbelanja, atau **Pindah uang** untuk tarik tunai dan isi saldo GoPay.
+2. **Atur akun.** Beranda selalu menampilkan kartu Cash, gabungan E-Wallet, dan gabungan Bank. Ketuk kartu lalu pilih **Tambah akun** untuk menambahkan penyedia. Isi saldo awal yang sudah ada tanpa mencatat pemasukan.
+3. **Catat transaksi.** Pilih **Pemasukan** saat menerima gaji, **Pengeluaran** saat berbelanja, atau **Pindah uang** untuk tarik tunai, top up, dan transfer antar akun.
 4. **Periksa pengeluaran.** Cari, edit, atau hapus catatan di **Riwayat**. Buka **Laporan → Rekap bulanan** untuk melihat satu bulan penuh atau **Analisis** untuk membandingkan beberapa bulan.
+
+**Menggunakan Saku versi lama?** Cash dan GoPay tetap tersedia. Saku menawarkan pemetaan saldo Bank lama ke satu atau beberapa rekening. Pastikan jumlah alokasi sama dengan saldo yang ditampilkan. Riwayat tetap berada di akun Bank lama yang diarsipkan, sementara rekening baru menerima alokasi tanpa pemasukan atau pengeluaran baru. Pilih **Lewati untuk sekarang** untuk melanjutkan nanti lewat Pengaturan.
 
 Di HP, tombol **+** berada di tengah navigasi bawah. Ketuk roda gigi di kanan atas untuk membuka **Pengaturan → Data & backup**.
 
-**Contoh isi saldo GoPay:** kamu memindahkan Rp100.000 dari Bank ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo Bank berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
+**Contoh isi saldo e-wallet:** kamu memindahkan Rp100.000 dari BCA Gaji ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo BCA berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
+
+**Koreksi saldo:** buka **Kelola akun → Sesuaikan saldo**, lalu isi nominal sebenarnya. Saku mencatat selisih di Riwayat tanpa memengaruhi laporan pemasukan, pengeluaran, atau anggaran. Akun E-Wallet dan Bank dapat diarsipkan saat saldonya tepat Rp0; riwayat tetap tersimpan.
 
 > [!IMPORTANT]
 > **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Periksa file JSON di folder unduhan atau Files, lalu ketuk **Sudah tersimpan**.
@@ -29,9 +33,9 @@ Di HP, tombol **+** berada di tengah navigasi bawah. Ketuk roda gigi di kanan at
 
 Di [Data & backup](https://piscesnoir1414.github.io/saku/#data), lihat waktu backup terakhir dan jumlah perubahan. Pengingat muncul di Beranda bila ada perubahan dan sudah tujuh hari sejak backup terakhir atau perubahan pertama. Kamu bisa menundanya sampai besok atau mematikannya.
 
-**Pindah perangkat?** Pilih **Pulihkan backup → Ganti seluruh data** untuk menyertakan saldo awal, transaksi, target, jadwal dan profil. Bandingkan saldo sebelum menyetujui penggantian. Untuk mengambil transaksi saja, pilih **Gabungkan transaksi** atau **Pilih transaksi tertentu**. Kedua pilihan mempertahankan saldo awal, target, jadwal dan profil perangkat. File yang memuat profil juga bisa memulihkan profil dan preferensi saja.
+**Pindah perangkat?** Pilih **Pulihkan backup → Ganti seluruh data** untuk menyertakan akun, saldo awal, transaksi, target, jadwal dan profil. Bandingkan saldo sebelum menyetujui penggantian. Untuk mengambil transaksi saja, pilih **Gabungkan transaksi** atau **Pilih transaksi tertentu**. Akun yang belum ada dan saldo awalnya ikut dipulihkan; saldo, target, jadwal dan profil perangkat yang sudah ada tetap dipakai. File yang memuat profil juga bisa memulihkan profil dan preferensi saja.
 
-**Excel atau Sheets.** Simpan satu lembar sebagai CSV UTF-8 dengan pemisah koma atau titik koma. Pilih **Impor CSV** dan cocokkan tanggal, jenis, nominal serta dompet. Pemasukan memerlukan sumber, pengeluaran memerlukan kategori, dan transfer memerlukan tujuan. Periksa format angka dan tanggal pada contoh baris. Ekspor transaksi memuat satu baris per transaksi, termasuk transfer dan biaya admin. CSV ringkasan dari Laporan hanya untuk analisis.
+**Excel atau Sheets.** Simpan satu lembar sebagai CSV UTF-8 dengan pemisah koma atau titik koma. Pilih **Impor CSV** dan cocokkan tanggal, jenis, nominal serta akun. Pemasukan memerlukan sumber, pengeluaran memerlukan kategori, dan transfer memerlukan tujuan. Periksa format angka dan tanggal pada contoh baris. Ekspor transaksi memuat satu baris per transaksi, termasuk transfer, biaya admin, dan penyesuaian saldo. CSV ringkasan dari Laporan hanya untuk analisis.
 
 **Duplikat.** ID yang sama dengan isi sama dilewati. Tinjau transaksi mirip dan konflik sebelum mengimpor. Saat mencatat manual, Saku mengingatkan jika ada catatan serupa dalam lima menit terakhir. Pilih **Periksa transaksi duplikat** untuk meninjau seluruh riwayat. Centang hanya transaksi yang ingin dihapus dan periksa perubahan saldo sebelum menyetujui.
 
@@ -41,11 +45,11 @@ Ketuk avatar di **Beranda** atau buka [Pengaturan](https://piscesnoir1414.github
 
 Pilih warna aksen, mode tampilan, animasi, dan ekspresi maskot. Di **Sesuaikan Beranda**, geser pegangan atau gunakan panah untuk mengurutkan bagian. Centang bagian yang ingin ditampilkan. Sapaan dan saldo selalu terlihat. Catatan terakhir menampilkan hingga lima transaksi.
 
-Di **Preferensi transaksi**, pilih dompet utama, jenis transaksi tombol **+**, dan tampilan nominal saat membuka aplikasi. Backup JSON menyertakan profil, foto avatar, dan pengaturan. File lama tanpa profil mempertahankan preferensi perangkat saat dipulihkan.
+Di **Preferensi transaksi**, pilih akun utama, jenis transaksi tombol **+**, dan tampilan nominal saat membuka aplikasi. Backup JSON menyertakan profil, foto avatar, pengaturan, akun, dan saldo. File lama tanpa profil mempertahankan preferensi perangkat saat dipulihkan.
 
 ## Laporan lanjutan
 
-Buka [Laporan → Analisis](https://piscesnoir1414.github.io/saku/#laporan). Pilih 30 hari, 3 bulan, 6 bulan, 12 bulan, tahun ini atau tanggal sendiri. Pilihan beberapa bulan dimulai tanggal 1 bulan pertama dan berakhir hari ini. Pilih satu dompet untuk menyaring hasil. Ketuk batang grafik untuk membaca angkanya. Ketuk kategori untuk melihat transaksi yang membentuk totalnya.
+Buka [Laporan → Analisis](https://piscesnoir1414.github.io/saku/#laporan). Pilih 30 hari, 3 bulan, 6 bulan, 12 bulan, tahun ini atau tanggal sendiri. Pilihan beberapa bulan dimulai tanggal 1 bulan pertama dan berakhir hari ini. Saring menurut Cash, semua E-Wallet, semua Bank, atau satu akun. Ketuk batang grafik untuk membaca angkanya. Ketuk kategori untuk melihat transaksi yang membentuk totalnya. Rekap Bulanan dan Saku Insight menyediakan filter akun yang sama.
 
 Arus kas bersih adalah pemasukan dikurangi seluruh pengeluaran, termasuk tabungan dan biaya admin. Nominal transfer antar dompet dan saldo awal dikecualikan. Perbandingan memakai jumlah hari yang sama tepat sebelum periode pilihan. Belanja harian mengecualikan tabungan dan dibagi semua hari dalam periode itu. Rasio tabungan adalah persentase pemasukan yang dicatat sebagai tabungan atau investasi.
 
@@ -61,7 +65,7 @@ The forecast appears after you record spending on seven different dates this mon
 
 ## How the budget works
 
-Wallets tell you **where the money is**. The 50/30/20 budget tells you **what it’s for**. Each new income entry adds to three spending limits. For example, a salary of Rp5.000.000 adds:
+Cash, e-wallet, and bank accounts tell you **where the money is**. The 50/30/20 budget tells you **what it’s for**. Each new income entry adds to three spending limits. Balance adjustments update an account without changing income, expenses, or budget allocations. For example, a salary of Rp5.000.000 adds:
 
 | Budget | Share | Allocation |
 | :--- | ---: | ---: |
@@ -79,7 +83,7 @@ Di **Rencana → Target tabungan**, buat target dengan nominal dan tenggat opsio
 
 Di **Rencana → Transaksi rutin**, simpan pemasukan, pengeluaran, atau pindah uang berulang. Saku menampilkan satu pengingat yang jatuh tempo atau tanggal berikutnya. Konfirmasi mencatat satu transaksi; lewati, jeda, atau hapus jadwal tidak mengubah saldo. Bila jadwal terlewat saat aplikasi tidak dibuka, proses tanggalnya satu per satu. Tanggal 29–31 dijaga saat bulan lebih pendek, lalu kembali ke tanggal asal pada bulan berikutnya.
 
-Both features run on-device. Saku never records recurring transactions automatically. Backup version 3 includes goals and schedules; existing version 1 and 2 backups remain supported.
+Both features run on-device. Saku never records recurring transactions automatically. Backup version 4 includes wallets, goals, and schedules; existing version 1–3 backups remain supported.
 
 ## Privacy and offline use
 
@@ -103,4 +107,4 @@ The [interface](app.js), [budget calculations](domain.js), [local storage](stora
 
 ## Why I built Saku
 
-I wanted a simple way to track everyday spending across cash, GoPay, and my bank account without counting a top-up as new income. I came up with the idea, defined the features, and guided the design. I used AI for the full technical implementation, including the interface, code, and testing.
+I wanted a simple way to track everyday spending across cash, e-wallets, and bank accounts without counting a top-up as new income. I came up with the idea, defined the features, and guided the design. I used AI for the full technical implementation, including the interface, code, and testing.

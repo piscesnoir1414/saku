@@ -1,4 +1,4 @@
-import { ACCENTS, AVATARS, HOME_SECTIONS, WALLETS, greeting, preferences } from './domain.js';
+import { ACCENTS, AVATARS, HOME_SECTIONS, WALLETS, greeting, preferences, providerOf } from './domain.js';
 
 const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
@@ -7,6 +7,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const dialog = $('#settings-dialog');
 const form = $('#settings-form');
 const fields = form.elements;
+const escapeText = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const titles = { profile: 'Profil saya', theme: 'Tampilan & tema', home: 'Sesuaikan Beranda', mascot: 'Maskot Saku', defaults: 'Preferensi transaksi' };
 const sections = Object.fromEntries([...document.querySelectorAll('[data-home]')].map(el => [el.dataset.home, el]));
 let current = preferences(), panel, photo, layout, upload = 0;
@@ -131,11 +132,15 @@ function openSettings(key) {
   dialog.scrollTop = 0;
 }
 
-export function setupPersonalization({ commit, toast }) {
+export function setupPersonalization({ commit, toast, getWallets = () => WALLETS }) {
   const options = (values, key, content) => Object.entries(values).map(([id, label]) => `<label><input type="radio" name="${key}" value="${id}"><span>${content(id)}</span>${label}</label>`).join('');
   $('#avatar-options').innerHTML = options({ ...AVATARS, initials: 'Inisial', photo: 'Foto' }, 'avatar', pocket);
   $('#accent-options').innerHTML = options(ACCENTS, 'accent', id => `<i data-accent="${id}"></i>`);
-  fields.wallet.innerHTML = '<option value="last">Terakhir digunakan</option>' + WALLETS.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+  const walletOptions = () => {
+    const wallets=getWallets().filter(wallet=>!wallet.archived);
+    return '<option value="last">Terakhir digunakan</option>' + wallets.map(wallet => `<option value="${escapeText(wallet.id)}">${escapeText(walletLabel(wallet,wallets))}</option>`).join('');
+  };
+  fields.wallet.innerHTML = walletOptions();
   for (const button of document.querySelectorAll('[data-settings]')) button.onclick = () => openSettings(button.dataset.settings);
   $('#close-settings').onclick = () => dialog.close();
   dialog.onclose = () => {
@@ -192,8 +197,16 @@ export function setupPersonalization({ commit, toast }) {
   sync();
 }
 
-export function renderPersonalization(p) {
+function walletLabel(wallet, wallets) {
+  return wallets.filter(item=>item.name===wallet.name).length>1
+    ? `${wallet.name} · ${providerOf(wallet.provider)?.name || wallet.provider} · ${wallet.id}`
+    : wallet.name;
+}
+
+export function renderPersonalization(p, wallets = WALLETS) {
   current = p;
+  const active=wallets.filter(wallet=>!wallet.archived);
+  fields.wallet.innerHTML = '<option value="last">Terakhir digunakan</option>' + active.map(wallet => `<option value="${escapeText(wallet.id)}">${escapeText(walletLabel(wallet,active))}</option>`).join('');
   previewTheme();
   $('#greeting').textContent = greeting(p.name);
   for (const el of document.querySelectorAll('.welcome .avatar, .profile-card .avatar')) avatar(el, p);

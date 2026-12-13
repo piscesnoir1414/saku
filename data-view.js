@@ -1,32 +1,40 @@
-import { WALLETS, CATEGORIES, categoryOf, walletOf, localDate, summarize, sortTransactions, readBackup } from './domain.js';
+import { WALLETS, CATEGORIES, categoryOf, walletOf, providerOf, localDate, summarize, sortTransactions, readBackup } from './domain.js';
 import { backupJSON, confirmSaved, reminder, checkPreview, restoreState, reviewRows, duplicateGroups, transactionCSV, columns, types, parseCSV, mapCSV } from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const timestamp = value => new Intl.DateTimeFormat('id-ID', { dateStyle:'medium', timeStyle:'short' }).format(new Date(value));
 const labels = { new:'Baru', same:'Sudah ada', similar:'Mirip', conflict:'Konflik', error:'Perlu diperbaiki' };
-const options = list => list.map(item => `<option value="${item.id}">${item.name}</option>`).join('');
-const filters = `<div class="data-fields">
+const safe = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[character]);
+const options = list => list.map(item => `<option value="${safe(item.id)}">${safe(item.optionLabel || item.name)}</option>`).join('');
+const walletOptions = wallets => {
+  const counts = new Map();
+  for (const wallet of wallets) counts.set(wallet.name, (counts.get(wallet.name) || 0) + 1);
+  return options(wallets.map(wallet => ({ ...wallet, optionLabel: counts.get(wallet.name) > 1
+    ? `${wallet.name} · ${providerOf(wallet.provider)?.name || wallet.provider} · ${wallet.id}` : wallet.name })));
+};
+const filters = wallets => `<div class="data-fields">
   <label class="field">Mulai<input type="date" id="d-start"></label><label class="field">Sampai<input type="date" id="d-end"></label>
-  <label class="field">Dompet<select id="d-wallet"><option value="">Semua dompet</option>${options(WALLETS)}</select></label>
+  <label class="field">Dompet<select id="d-wallet"><option value="">Semua dompet</option><option value="group:ewallet">Semua E-Wallet</option><option value="group:bank">Semua Bank</option>${walletOptions(wallets)}</select></label>
   <label class="field">Jenis<select id="d-type"><option value="">Semua jenis</option>${Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
   <label class="field data-wide">Kategori<select id="d-category"><option value="">Semua kategori</option>${options(CATEGORIES)}</select></label></div>`;
 
-function predicate() {
+function predicate(wallets) {
   const [start,end,wallet,type,category] = ['start','end','wallet','type','category'].map(k => $(`#d-${k}`).value);
   if (start && end && start > end) throw new Error('Tanggal akhir harus sama atau setelah tanggal mulai.');
-  return row => (!start || row.date >= start) && (!end || row.date <= end) && (!wallet || wallet === row.wallet || wallet === row.toWallet)
+  return row => (!start || row.date >= start) && (!end || row.date <= end) && (!wallet || (wallet.startsWith('group:') ? [row.wallet,row.toWallet].some(id=>walletOf(id,wallets)?.group===wallet.slice(6)) : wallet === row.wallet || wallet === row.toWallet))
     && (!type || type === row.type) && (!category || category === row.category);
 }
 
 export function setupData({ getState, ready, commit, toast, confirmAction, downloadFile, escapeHTML: html, rupiah, dateLabel, afterProfile }) {
   const dialog = $('#data-dialog'), body = $('#data-content'), apply = $('#data-apply'), error = $('#data-error');
-  let masked = false, snapshot;
+  let masked = false, snapshot, incomingWallets = [];
   const fail = err => { error.textContent = err.message; apply.disabled = true; };
   const say = message => { dialog.close(); toast(message); };
-  const downloadCSV = (rows, name) => downloadFile(new Blob(['\uFEFF', transactionCSV(rows)], { type:'text/csv;charset=utf-8' }), `saku-${name}.csv`);
+  const downloadCSV = (rows, name) => downloadFile(new Blob(['\uFEFF', transactionCSV(rows, snapshot?.wallets || getState().wallets)], { type:'text/csv;charset=utf-8' }), `saku-${name}.csv`);
   const backupFile = (s, time) => downloadFile(new Blob([backupJSON(s,time)], { type:'application/json' }), `saku-backup-${localDate()}-${Date.now()}.json`);
-  const rowText = row => [dateLabel(row.date), types[row.type], walletOf(row.wallet).name, rupiah(row.amount),
-    row.toWallet && `→ ${walletOf(row.toWallet).name} (admin ${rupiah(row.fee)})`, categoryOf(row.category)?.name, row.source, row.note,
+  const rowWallets = () => [...(snapshot?.wallets || getState().wallets), ...incomingWallets];
+  const rowText = row => [dateLabel(row.date), types[row.type], walletOf(row.wallet, rowWallets())?.name || row.wallet, rupiah(row.type === 'adjustment' ? row.delta : row.amount),
+    row.toWallet && `→ ${walletOf(row.toWallet, rowWallets())?.name || row.toWallet} (admin ${rupiah(row.fee)})`, categoryOf(row.category)?.name, row.source, row.note,
     row.goalId && `Target ${snapshot.goals.find(g=>g.id===row.goalId)?.name || row.goalId}`].filter(Boolean).map(html).join(' · ');
   function open(title, markup, action = '') {
     snapshot = getState();
@@ -46,6 +54,7 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
     body.replaceChildren();
     apply.onclick = null;
     snapshot = null;
+    incomingWallets = [];
   };
 
   function render(s, hidden) {
@@ -100,17 +109,17 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
   $('#data-stats').onclick = () => {
     const s = getState(), bytes = new Blob([JSON.stringify(s)]).size;
     open('Informasi penyimpanan', `<div class="data-box"><b>${(bytes/1024).toLocaleString('id-ID',{maximumFractionDigits:1})} KB</b><p>Perkiraan ukuran data lokal, termasuk profil. File aplikasi offline dihitung terpisah.</p></div>
-      ${Object.entries(types).map(([k,v])=>`<p>${v} · ${s.transactions.filter(r=>r.type===k).length}</p>`).join('')}<p>${WALLETS.length} dompet · ${s.goals.length} target · ${s.schedules.length} jadwal</p>`);
+      ${Object.entries(types).map(([k,v])=>`<p>${v} · ${s.transactions.filter(r=>r.type===k).length}</p>`).join('')}<p>${s.wallets.length} akun · ${s.goals.length} target · ${s.schedules.length} jadwal</p>`);
   };
   $('#csv-template').onclick = () => downloadCSV([], 'templat');
   $('#csv-export').onclick = () => {
     if (masked) return;
-    open('Ekspor transaksi', `${filters}<div class="data-box" id="export-count"></div><p>Tanggal kosong mencakup semua waktu. Satu transfer ditulis dalam satu baris, termasuk biaya admin.</p>`, 'Unduh CSV');
+    open('Ekspor transaksi', `${filters(getState().wallets)}<div class="data-box" id="export-count"></div><p>Tanggal kosong mencakup semua waktu. Satu transfer ditulis dalam satu baris, termasuk biaya admin.</p>`, 'Unduh CSV');
     let rows = [];
     const update = () => {
       try {
         error.textContent = '';
-        rows = snapshot.transactions.filter(predicate());
+        rows = snapshot.transactions.filter(predicate(snapshot.wallets));
         $('#export-count').textContent = `${rows.length} transaksi dipilih`;
         apply.disabled = !rows.length;
       } catch (err) { fail(err); }
@@ -134,11 +143,11 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
 
   function comparison(next, file) {
     const states = [snapshot, ...(file ? [file.state] : []), next];
-    const totals = states.map(s => summarize(s.transactions,s.openingBalances));
+    const totals = states.map(s => summarize(s.transactions,s.openingBalances,s.wallets));
     const line = (label, values) => `<div><b>${label}</b>${values.map(v=>`<span>${v}</span>`).join('')}</div>`;
     return `<section class="compare" style="--cols:${states.length}">${line('Data',file?['Saat ini','File','Hasil']:['Saat ini','Hasil'])}
       ${line('Transaksi',states.map(s=>s.transactions.length))}${line('Target',states.map(s=>s.goals.length))}${line('Jadwal',states.map(s=>s.schedules.length))}
-      ${WALLETS.map((w,i)=>line(w.name,totals.map(t=>rupiah(t.wallets[i].balance)))).join('')}${line('Total',totals.map(t=>rupiah(t.balance)))}</section>`;
+      ${[...new Map(states.flatMap(s=>s.wallets.map(wallet=>[wallet.id,wallet]))).values()].map(w=>line(w.name,states.map((s,i)=>rupiah(totals[i].wallets.find(item=>item.id===w.id)?.balance || 0)))).join('')}${line('Total',totals.map(t=>rupiah(t.balance)))}</section>`;
   }
 
   async function savePreview(next, title, message, button, restored = false, profile = false) {
@@ -188,7 +197,7 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
       $('#map-sample').textContent = '';
       try {
         const mapping = Object.fromEntries([...body.querySelectorAll('[data-map]')].map(el=>[el.dataset.map,Number(el.value)]));
-        const result = mapCSV(csv,mapping,{dates:$('#csv-dates').value,numbers:$('#csv-numbers').value,aliases});
+        const result = mapCSV(csv,mapping,{dates:$('#csv-dates').value,numbers:$('#csv-numbers').value,aliases,wallets:snapshot.wallets});
         inputs = result.inputs;
         const first = inputs.find(item=>item.row);
         $('#map-sample').innerHTML = `<b>${inputs.filter(i=>i.row).length} dari ${inputs.length} baris valid</b><p>${first ? `Contoh baris ${first.line} · ${rowText(first.row)}` : html(inputs[0].error)}</p>`;
@@ -211,6 +220,7 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
 
   function preview(inputs, file, csv) {
     const s = getState();
+    incomingWallets = (file?.state.wallets || []).filter(wallet=>!s.wallets.some(current=>current.id===wallet.id));
     const rows = file?.state.transactions || [];
     const incoming = new Map(rows.map(r=>[r.id,r]));
     const missing = s.transactions.filter(r=>!incoming.has(r.id));
@@ -222,8 +232,8 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
       ${file.version===1?'<p>Catatan versi 1 masuk ke Cash. Periksa dompet setelah pemulihan.</p>':''}</div>
       <label class="field">Cara pemulihan<select id="restore-mode"><option value="merge">Gabungkan transaksi</option><option value="select">Pilih transaksi tertentu</option><option value="replace">Ganti seluruh data</option>${file.hasProfile?'<option value="profile">Pulihkan profil dan preferensi saja</option>':''}</select></label>` : '<button class="text-button" id="back-map">‹ Ubah pencocokan kolom</button>'}
       <div id="replace-note" hidden><p class="data-warning" id="replace-warning"></p><details><summary>Catatan yang hanya ada di perangkat</summary><div id="missing-rows"></div></details><button id="save-copy" class="text-button">Unduh salinan data saat ini</button></div>
-      <div id="merge-options"><p>Saldo awal, target, jadwal dan profil perangkat tetap dipakai. Pilih transaksi mirip atau konflik satu per satu.${file?' Pindah perangkat? Pilih Ganti seluruh data untuk memulihkan semuanya.':''}</p><div class="data-fields" id="goal-mapping"></div>
-      <details id="data-filter"><summary>Saring transaksi</summary>${filters}</details>
+      <div id="merge-options"><p>Target, jadwal dan profil perangkat tetap dipakai. Saldo awal akun baru ikut dipulihkan bersama transaksi terpilih; saldo akun yang sudah ada tetap dipakai.${file?' Pindah perangkat? Pilih Ganti seluruh data untuk memulihkan semuanya.':''}</p><div class="data-fields" id="goal-mapping"></div>
+        <details id="data-filter"><summary>Saring transaksi</summary>${filters([...s.wallets,...incomingWallets])}</details>
       <div id="counts" class="data-box"></div><label class="field">Tampilkan<select id="d-status"><option value="">Semua status</option>${Object.entries(labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
       <div class="data-actions"><button class="text-button" id="choose-new">Pilih yang baru</button><button class="text-button" id="clear-choice">Kosongkan pilihan</button></div>
       <div id="review-list"></div></div><div id="impact"></div>`, 'Lanjutkan');
@@ -245,7 +255,7 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
     }
     function list() {
       try {
-        const test = predicate();
+        const test = predicate([...snapshot.wallets,...incomingWallets]);
         const status = $('#d-status').value;
         visible = items.filter(item=>!item.row || test(item.row));
         $('#counts').textContent = Object.entries(labels).map(([k,v])=>`${v} ${visible.filter(i=>i.status===k).length}`).join(' · ');

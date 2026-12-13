@@ -1,4 +1,4 @@
-import { normalizeState } from './domain.js';
+import { DATA_SCHEMA_VERSION, normalizeState } from './domain.js';
 import { trackChanges } from './data.js';
 
 function deviceState(value) {
@@ -20,7 +20,7 @@ let database;
 export function openDatabase() {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) return reject(new Error('Penyimpanan browser tidak tersedia. Gunakan Safari biasa dan aktifkan penyimpanan situs.'));
-    const request = indexedDB.open('saku-personal', 3);
+    const request = indexedDB.open('saku-personal', DATA_SCHEMA_VERSION);
     request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains('state')) request.result.createObjectStore('state'); };
     request.onerror = () => reject(new Error('Penyimpanan tidak bisa dibuka. Periksa pengaturan browser.'));
     request.onblocked = () => reject(new Error('Tutup tab Saku lainnya lalu muat ulang.'));
@@ -36,7 +36,7 @@ export function loadState() {
       try {
         const value = request.result;
         const state = deviceState(value);
-        if (request.result && value.schemaVersion !== 3) {
+        if (request.result && value.schemaVersion !== DATA_SCHEMA_VERSION) {
           // Upgrade legacy records without overwriting another tab's newer edits.
           updateState(current => current).then(resolve, reject);
         } else resolve(state);

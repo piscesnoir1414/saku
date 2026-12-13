@@ -87,8 +87,8 @@
         <section class="wallet-panel" data-home="wallets" aria-labelledby="wallet-heading">
           <div class="section-heading"><h2 id="wallet-heading">Dompet saya</h2><button class="text-button" id="opening-button">Atur saldo awal</button></div>
           <div id="wallet-grid" class="wallet-grid" data-money-group data-money-min="14"></div>
-          <div class="wallet-tools"><p class="muted">Pindah uang antar dompet tidak dihitung sebagai pemasukan baru.</p></div>
-          <div id="wallet-review" class="wallet-notice" hidden><p>Catatan dari versi lama sementara masuk ke <strong>Cash</strong>. Total saldo tetap sama. Perbaiki dompet lewat Edit di Riwayat, atau pindahkan saldo yang sesuai ke GoPay / Bank. Hindari menambah saldo awal untuk uang yang sudah tercatat.</p><button id="dismiss-wallet-review" class="text-button">Sudah saya pahami</button></div>
+          <div class="wallet-tools"><p class="muted">Pindah uang antar akun tidak dihitung sebagai pemasukan baru.</p><button class="text-button" id="manage-wallets-button">Kelola akun</button></div>
+          <div id="wallet-review" class="wallet-notice" hidden><p>Saldo Bank lama siap dipetakan ke satu atau beberapa rekening. Riwayat tetap berada di akun Bank lama yang diarsipkan; akun baru menerima alokasi tanpa membuat pemasukan atau pengeluaran.</p><button id="dismiss-wallet-review" class="text-button">Nanti</button><button id="start-wallet-migration" class="text-button">Mulai migrasi</button></div>
           <p id="wallet-warning" class="form-error" hidden>Ada saldo dompet negatif. Periksa saldo awal dan pilihan dompet pada catatanmu.</p>
         </section>
 
@@ -105,7 +105,7 @@
 
       <section id="view-riwayat" class="view" hidden>
         <div class="page-heading"><div><h1>Riwayat transaksi<span class="accent">.</span></h1><p class="muted">Telusuri, perbaiki, dan pahami transaksi kamu.</p></div><button class="button button-primary" data-add="expense"><span data-icon="plus"></span> Catat transaksi</button></div>
-        <div class="filters"><label class="search-field"><span data-icon="search"></span><input id="search" type="search" placeholder="Cari kategori, sumber, atau catatan" aria-label="Cari transaksi"></label><select id="filter-type" aria-label="Jenis transaksi"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="needs">Kebutuhan pokok</option><option value="wants">Keinginan</option><option value="savings">Tabungan & investasi</option><option value="transfer">Pindah uang</option></select><select id="filter-wallet" aria-label="Filter dompet"><option value="all">Semua dompet</option><option value="cash">Cash</option><option value="gopay">GoPay</option><option value="bank">Bank</option></select><input id="filter-month" type="month" aria-label="Filter bulan"><button class="text-button" id="clear-filters">Reset filter</button></div>
+        <div class="filters"><label class="search-field"><span data-icon="search"></span><input id="search" type="search" placeholder="Cari kategori, sumber, atau catatan" aria-label="Cari transaksi"></label><select id="filter-type" aria-label="Jenis transaksi"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option><option value="needs">Kebutuhan pokok</option><option value="wants">Keinginan</option><option value="savings">Tabungan & investasi</option><option value="transfer">Pindah uang</option><option value="adjustment">Penyesuaian saldo</option></select><select id="filter-wallet" aria-label="Filter dompet"><option value="all">Semua dompet</option></select><input id="filter-month" type="month" aria-label="Filter bulan"><button class="text-button" id="clear-filters">Reset filter</button></div>
         <div class="history-summary" id="history-summary" aria-live="polite"></div><div id="history-list" class="transaction-list"></div>
       </section>
 
@@ -120,7 +120,7 @@
             <label class="field">Periode<select id="analysis-range">
               <option value="30d">30 hari</option><option value="3">3 bulan</option><option value="6" selected>6 bulan</option><option value="12">12 bulan</option><option value="year">Tahun ini</option><option value="custom">Pilih tanggal</option>
             </select></label>
-            <label class="field">Dompet<select id="analysis-wallet"><option value="all">Semua dompet</option><option value="cash">Cash</option><option value="gopay">GoPay</option><option value="bank">Bank</option></select></label>
+            <label class="field">Dompet<select id="analysis-wallet"><option value="all">Semua dompet</option></select></label>
             <label class="field custom-date" hidden>Dari<input type="date" id="analysis-start" required min="1900-01-01" max="9999-12-31" aria-describedby="analysis-error"></label>
             <label class="field custom-date" hidden>Sampai<input type="date" id="analysis-end" required min="1900-01-01" max="9999-12-31" aria-describedby="analysis-error"></label>
           </div>
@@ -164,6 +164,7 @@
             <button id="report-next" class="icon-button" aria-label="Bulan berikutnya"><span data-icon="chevron-right"></span></button>
           </div>
         </div>
+        <label class="field report-wallet-filter">Dompet<select id="report-wallet"><option value="all">Semua dompet</option></select></label>
         <p id="report-error" class="form-error" role="alert"></p>
         <div class="section-heading report-heading"><div><h2 id="report-heading"></h2><p id="report-period-note" class="muted"></p></div></div>
         <div class="monthly-totals" data-money-group aria-live="polite">
@@ -212,6 +213,8 @@
           <section><h2>Data & aplikasi</h2><div class="setting-list">
             <button data-go="data"><span data-icon="folder"></span><span>Data & backup<small>Unduh atau pulihkan data</small></span></button>
             <button id="settings-opening"><span data-icon="bank"></span><span>Atur saldo awal</span></button>
+            <button id="settings-wallets"><span data-icon="wallet"></span><span>Kelola akun dompet<small>Tambah, sesuaikan, atau arsipkan rekening</small></span></button>
+            <button id="settings-migration" hidden><span data-icon="transfer"></span><span>Pindahkan saldo Bank lama<small>Petakan saldo ke rekening</small></span></button>
             <button data-info="offline-status"><span data-icon="phone"></span><span>Status offline<small id="settings-offline"></small></span></button>
             <button data-info="about-saku"><span data-icon="info"></span><span>Tentang Saku<small data-app-version></small></span></button>
           </div></section>
@@ -243,8 +246,8 @@
         <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
         <div class="data-grid">
           <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
-          <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Dompet menunjukkan tempat uang tersimpan. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total dompet, tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini. Jangan isi lagi uang yang sudah dicatat sebagai pemasukan “Saldo awal”.</p><p>Pindah uang mencatat top up GoPay atau tarik tunai tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari dompet asal dan masuk pengeluaran kebutuhan pokok.</p><p>Memindahkan tabungan ke rekening Bank milikmu cukup dicatat sebagai Pindah uang. Pengeluaran tabungan / investasi dipakai saat uang keluar dari tiga dompet yang dilacak, misalnya untuk membeli emas. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
-          <article class="settings-card wide" id="about-saku"><h2>Tentang Saku <span data-app-version></span></h2><p>Ketuk ikon mata untuk menyamarkan nominal di Beranda, Riwayat, Laporan, dan Rencana. Nilai asli tetap ada di formulir dan file backup.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Backup versi 3 menyertakan target dan jadwal. Backup versi 1 dan 2 tetap bisa dipulihkan.</p></article>
+          <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Uang dikelompokkan dalam Cash, gabungan E-Wallet, dan gabungan Bank. Kelola beberapa akun pada setiap kelompok melalui kartu Dompet saya. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total akun tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini.</p><p>Pindah uang mencatat top up atau transfer antar akun tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari akun asal dan masuk pengeluaran kebutuhan pokok.</p><p>Penyesuaian saldo mencatat selisih saldo sebenarnya tanpa mengubah laporan pemasukan, pengeluaran, atau anggaran. Akun E-Wallet dan Bank hanya bisa diarsipkan saat saldo tepat Rp0; riwayatnya tetap tersimpan. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
+          <article class="settings-card wide" id="about-saku"><h2>Tentang Saku <span data-app-version></span></h2><p>Ketuk ikon mata untuk menyamarkan nominal di Beranda, Riwayat, Laporan, dan Rencana. Nilai asli tetap ada di formulir dan file backup.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Backup versi 4 menyertakan akun multi-wallet, target, dan jadwal. Backup versi 1–3 tetap bisa dipulihkan.</p></article>
         </div>
       </section>
     </main>
@@ -299,7 +302,7 @@
   </dialog>
   <dialog id="insight-dialog" class="transaction-dialog" aria-labelledby="insight-detail-title">
     <div class="dialog-heading"><div><p class="eyebrow" id="insight-date"></p><h2 id="insight-detail-title">Saku Insight</h2></div><button class="icon-button" id="close-insight" aria-label="Tutup analisis" data-icon="close" autofocus></button></div>
-    <div id="insight-detail"></div>
+    <div id="insight-detail"><label class="field">Lihat insight untuk<select id="insight-wallet-filter"><option value="all">Semua dompet</option></select></label><div id="insight-detail-content"></div></div>
   </dialog>
   <dialog id="goal-dialog" class="transaction-dialog" aria-labelledby="goal-title"><form id="goal-form">
     <div class="dialog-heading"><div><p class="eyebrow">TARGET TABUNGAN</p><h2 id="goal-title">Buat target</h2></div><button type="button" class="icon-button" id="close-goal" aria-label="Tutup" data-icon="close"></button></div>
@@ -332,6 +335,7 @@
     <button type="submit" id="save-button" class="button button-primary full-width">Simpan transaksi</button>
   </form></dialog>
   <dialog id="opening-dialog" class="transaction-dialog"><form id="opening-form"><div class="dialog-heading"><div><p class="eyebrow">TITIK AWAL CATATANMU</p><h2>Saldo awal dompet</h2></div><button type="button" id="close-opening" class="icon-button" aria-label="Tutup saldo awal"><span data-icon="close"></span></button></div><p class="muted">Isi uang yang sudah dimiliki sebelum catatan pertama. Saldo awal tidak menambah pemasukan atau anggaran 50/30/20.</p><div id="opening-fields"></div><p class="form-hint" id="opening-hint"></p><p class="form-hint">Ini mengganti saldo awal, bukan saldo saat ini. Jangan masukkan lagi uang yang sudah dicatat sebagai pemasukan.</p><p id="opening-error" class="form-error" role="alert"></p><button type="submit" id="save-opening" class="button button-primary full-width">Simpan saldo awal</button></form></dialog>
+  <dialog id="wallet-dialog" class="transaction-dialog" aria-labelledby="wallet-dialog-title"><div class="dialog-heading"><div><p class="eyebrow">AKUN DAN SALDO</p><h2 id="wallet-dialog-title">Dompet saya</h2></div><button type="button" id="close-wallet-dialog" class="icon-button" aria-label="Tutup"><span data-icon="close"></span></button></div><div id="wallet-dialog-content"></div></dialog>
   <dialog id="confirm-dialog" class="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="confirm-actions"><button class="button button-secondary" id="confirm-cancel">Batal</button><button class="button button-primary" id="confirm-ok">Lanjutkan</button></div></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
   <script type="module" src="./app.js"></script>

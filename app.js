@@ -1,4 +1,4 @@
-import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances } from './domain.js';
+import { APP_VERSION, WALLET_GROUPS, PROVIDERS, providerOf, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, addWallet, accountBalance, adjustWalletBalance, archiveWallet, restoreWallet, migrateLegacyBank, skipLegacyBankMigration } from './domain.js';
 import { recentMatch } from './data.js';
 import { setupData } from './data-view.js';
 import { FREQUENCIES, GOAL_COLORS, GOAL_ICONS, advanceSchedule, goalProgress, removeGoal, nextDueDate } from './domain.js';
@@ -49,10 +49,12 @@ $$('[data-app-version]').forEach(element => { element.textContent = `v${APP_VERS
 let state = normalizeState({ transactions: [] });
 let ready = false, formType = 'expense', editingId = null, toastTimer;
 let reportMonth = localDate().slice(0, 7), reportLimit = 50, followCurrentMonth = true;
+let insightWallet = 'all';
 const privacyKey = 'saku-hide-amounts';
 let masked = false;
 try { masked = localStorage.getItem(privacyKey) === 'true'; } catch { /* Session only. */ }
 const rupiah = value => masked ? '••••••' : formatRupiah(value);
+const accountOf = id => walletOf(id, state.wallets);
 function updateEyes() {
   for (const button of $$('.eye')) {
     button.innerHTML = icon(masked ? 'hidden' : 'eye');
@@ -67,7 +69,7 @@ function updateEyes() {
   }
 }
 updateEyes();
-setupPersonalization({ commit, toast });
+setupPersonalization({ commit, toast, getWallets: () => state.wallets });
 function applyVisibility() {
   if (state.preferences.visibility !== 'last') masked = state.preferences.visibility === 'hide';
   else try { masked = localStorage.getItem(privacyKey) === 'true'; } catch { /* Session only. */ }
@@ -86,6 +88,27 @@ $('#report-month').innerHTML = Array.from({ length: 12 }, (_, index) => {
 }).join('');
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('saku-updates') : null;
 const dateLabel = (value, options = { day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat('id-ID', options).format(new Date(`${value}T12:00:00`));
+
+function walletFilterChoices(select, includeGroups = true) {
+  if (!select) return;
+  const value = select.value || 'all';
+  const groups = includeGroups ? WALLET_GROUPS.map(group => `<option value="group:${group.id}">${group.id === 'cash' ? group.name : `Semua ${group.name}`}</option>`).join('') : '';
+  const accounts = state.wallets.filter(wallet => wallet.group !== 'cash');
+  select.innerHTML = `<option value="all">Semua dompet</option>${groups}${accounts.map(wallet => `<option value="${escapeHTML(wallet.id)}">${escapeHTML(walletLabel(wallet))}${wallet.archived ? ' · Diarsipkan' : ''}</option>`).join('')}`;
+  select.value = [...select.options].some(option => option.value === value) ? value : 'all';
+}
+
+function walletLabel(wallet) {
+  const duplicate = state.wallets.filter(item => item.name === wallet.name).length > 1;
+  return duplicate ? `${wallet.name} · ${providerOf(wallet.provider)?.name || wallet.provider} · ${wallet.id}` : wallet.name;
+}
+
+function activeWalletChoices(select, selected, includeArchived = false) {
+  const wallets = state.wallets.filter(wallet => !wallet.archived || (includeArchived && wallet.id === selected));
+  select.innerHTML = wallets.map(wallet => `<option value="${escapeHTML(wallet.id)}">${escapeHTML(walletLabel(wallet))}</option>`).join('');
+  if (wallets.some(wallet => wallet.id === selected)) select.value = selected;
+  else select.value = wallets[0]?.id || '';
+}
 
 function toast(message) {
   clearTimeout(toastTimer);
@@ -110,12 +133,16 @@ function transactionRows(records, emptyMessage = 'Belum ada catatan') {
   return records.map(record => {
     const income = record.type === 'income';
     const transfer = record.type === 'transfer';
+    const adjustment = record.type === 'adjustment';
     const category = categoryOf(record.category);
     const group = GROUPS.find(item => item.id === category?.group);
-    const wallet = walletOf(record.wallet).name;
+    const wallet = accountOf(record.wallet)?.name || 'Dompet';
+    const locked = !!(accountOf(record.wallet)?.archived || accountOf(record.toWallet)?.archived);
     const goal = record.goalId && state.goals.find(item => item.id === record.goalId);
-    const title = transfer ? `${wallet} → ${walletOf(record.toWallet).name}` : income ? record.source : goal ? `${category.name} · ${goal.name}` : category.name;
-    return `<article class="transaction-row"><span class="transaction-icon ${transfer ? 'transfer' : income ? 'income' : group.id}">${icon(transfer ? 'transfer' : income ? 'arrow-down-left' : group.icon)}</span><div class="transaction-details"><h3>${escapeHTML(title)}</h3><p>${dateLabel(record.date)} <span>·</span> ${transfer ? 'Pindah uang' : `${income ? 'Pemasukan' : escapeHTML(group.name)} · ${wallet}`}</p>${record.fee ? `<p class="transaction-note">Biaya admin ${rupiah(record.fee)} · ${wallet}</p>` : ''}${record.note ? `<p class="transaction-note">${escapeHTML(record.note)}</p>` : ''}</div><div class="transaction-end"><strong class="${income ? 'positive' : ''}">${transfer ? '↔ ' : income ? '+' : '−'}${rupiah(record.amount)}</strong><div class="row-actions"><button class="icon-button" data-edit="${record.id}" aria-label="Edit ${escapeHTML(title)}">${icon('edit')}</button><button class="icon-button" data-delete="${record.id}" aria-label="Hapus ${escapeHTML(title)}">${icon('trash')}</button></div></div></article>`;
+    const title = adjustment ? 'Penyesuaian saldo' : transfer ? `${wallet} → ${accountOf(record.toWallet)?.name || 'Dompet'}` : income ? record.source : goal ? `${category.name} · ${goal.name}` : category.name;
+    const typeLabel = adjustment ? 'Penyesuaian saldo' : transfer ? 'Pindah uang' : `${income ? 'Pemasukan' : escapeHTML(group.name)} · ${wallet}`;
+    const displayAmount = adjustment ? record.delta : record.amount;
+    return `<article class="transaction-row"><span class="transaction-icon ${adjustment ? 'adjustment' : transfer ? 'transfer' : income ? 'income' : group.id}">${icon(adjustment ? 'wallet' : transfer ? 'transfer' : income ? 'arrow-down-left' : group.icon)}</span><div class="transaction-details"><h3>${escapeHTML(title)}</h3><p>${dateLabel(record.date)} <span>·</span> ${typeLabel}</p>${record.fee ? `<p class="transaction-note">Biaya admin ${rupiah(record.fee)} · ${wallet}</p>` : ''}${record.note ? `<p class="transaction-note">${escapeHTML(record.note)}</p>` : ''}${locked ? '<p class="transaction-note">Pulihkan akun untuk mengubah catatan ini.</p>' : ''}</div><div class="transaction-end"><strong class="${income || (adjustment && displayAmount > 0) ? 'positive' : ''}">${transfer ? '↔ ' : income ? '+' : adjustment ? `${displayAmount > 0 ? '+' : '−'}` : '−'}${rupiah(Math.abs(displayAmount))}</strong><div class="row-actions">${!locked && !adjustment ? `<button class="icon-button" data-edit="${record.id}" aria-label="Edit ${escapeHTML(title)}">${icon('edit')}</button>` : ''}${!locked ? `<button class="icon-button" data-delete="${record.id}" aria-label="Hapus ${escapeHTML(title)}">${icon('trash')}</button>` : ''}</div></div></article>`;
   }).join('');
 }
 
@@ -126,12 +153,12 @@ function renderHistory() {
   const wallet = $('#filter-wallet').value;
   const records = sortTransactions(state.transactions).filter(record => {
     const category = categoryOf(record.category);
-    return (filter === 'all' || (['income', 'transfer'].includes(filter) ? record.type === filter : category?.group === filter || (filter === 'needs' && record.type === 'transfer' && record.fee > 0)))
-      && (wallet === 'all' || record.wallet === wallet || record.toWallet === wallet)
+    return (filter === 'all' || ['income','expense','transfer','adjustment'].includes(filter) ? (filter === 'all' || record.type === filter) : category?.group === filter || (filter === 'needs' && record.type === 'transfer' && record.fee > 0))
+      && (wallet === 'all' || (wallet.startsWith('group:') ? [record.wallet,record.toWallet].some(id=>accountOf(id)?.group===wallet.slice(6)) : record.wallet === wallet || record.toWallet === wallet))
       && (!month || record.date.startsWith(month))
-      && (!search || `${record.source} ${record.note} ${record.goalId && state.goals.find(g => g.id === record.goalId)?.name || ''} ${category?.name || ''} ${GROUPS.find(group => group.id === category?.group)?.name || ''} ${walletOf(record.wallet).name} ${walletOf(record.toWallet)?.name || ''} ${record.type === 'transfer' ? 'Pindah uang biaya admin' : ''}`.toLocaleLowerCase('id-ID').includes(search));
+      && (!search || `${record.source} ${record.note} ${record.goalId && state.goals.find(g => g.id === record.goalId)?.name || ''} ${category?.name || ''} ${GROUPS.find(group => group.id === category?.group)?.name || ''} ${accountOf(record.wallet)?.name || ''} ${accountOf(record.toWallet)?.name || ''} ${record.type === 'transfer' ? 'Pindah uang biaya admin' : record.type === 'adjustment' ? 'Penyesuaian saldo' : ''}`.toLocaleLowerCase('id-ID').includes(search));
   });
-  const totals = summarize(records);
+  const totals = summarize(records, undefined, state.wallets);
   $('#history-summary').textContent = `${records.length} catatan · Pemasukan ${rupiah(totals.income)} · Pengeluaran ${rupiah(totals.expense)} (termasuk biaya admin). Pindah uang tidak dihitung sebagai arus baru.`;
   $('#history-list').innerHTML = records.length ? transactionRows(records) : state.transactions.length ? '<div class="empty-state"><h3>Tidak ada transaksi yang cocok</h3><p>Coba kata kunci lain atau reset filter.</p></div>' : transactionRows([]);
 }
@@ -162,7 +189,11 @@ function budgetInsight({ id, name, allocated, remaining, used, usage, status }) 
 }
 
 function renderInsights(summary) {
-  const data = spendingInsights(state.transactions, localDate(), summary.groups);
+  walletFilterChoices($('#insight-wallet-filter'));
+  $('#insight-wallet-filter').value = insightWallet;
+  const insightRows = state.transactions.filter(record => insightWallet === 'all' || (insightWallet.startsWith('group:') ? accountOf(record.wallet)?.group === insightWallet.slice(6) : record.wallet === insightWallet));
+  const insightSummary = summarize(insightRows, undefined, state.wallets);
+  const data = spendingInsights(insightRows, localDate(), insightSummary.groups);
   const { day, current, previous, previousMonth, month, change } = data.period;
   const range = day === 1 ? 'tanggal 1' : `tanggal 1–${day}`;
   const trend = change === null ? 'Belum cukup data pembanding' : !change ? 'Belanja tetap sama'
@@ -190,7 +221,7 @@ function renderInsights(summary) {
 
   const row = ({ title, text, tone = 'calm' }) => `<section data-tone="${tone}"><h3>${escapeHTML(title)}</h3><p>${escapeHTML(text)}</p></section>`;
   $('#insight-date').textContent = `HINGGA ${dateLabel(data.today).toUpperCase()}`;
-  $('#insight-detail').innerHTML = `
+  $('#insight-detail-content').innerHTML = `
     <h3>Belanja · ${monthLabel(month)}</h3>
     <strong data-money-single>${rupiah(data.total)}</strong>
     <p>Kebutuhan, keinginan, dan biaya admin hingga hari ini. Berbeda dari Rekap, belanja di sini tidak mencakup tabungan atau investasi.</p>
@@ -241,6 +272,10 @@ $('#open-insight').onclick = () => {
   scheduleMoneyFit();
 };
 $('#close-insight').onclick = () => insightDialog.close();
+$('#insight-wallet-filter').onchange = event => {
+  insightWallet = event.target.value;
+  renderInsights(summarize(state.transactions, state.openingBalances, state.wallets));
+};
 
 function drawPeriod({ month, previousMonth, period: {day, current, previous} }) {
   const limit = Math.max(current.expense, previous.expense, 1);
@@ -348,7 +383,8 @@ function renderAnalysis() {
     end.value = range.end;
   }
   try {
-    analysis = advancedReport(state.transactions, { start: start.value, end: end.value, wallet: $('#analysis-wallet').value });
+    walletFilterChoices($('#analysis-wallet'));
+    analysis = advancedReport(state.transactions, { start: start.value, end: end.value, wallet: $('#analysis-wallet').value, wallets: state.wallets });
   } catch (error) {
     analysis = null;
     $('#analysis-error').textContent = error.message;
@@ -389,7 +425,8 @@ $('.analysis-filters').onchange = () => {
 $('#analysis-export').onclick = () => {
   if (masked || !analysis?.records.length) return;
   const blob = new Blob(['\uFEFF', reportCSV(analysis)], { type: 'text/csv;charset=utf-8' });
-  downloadFile(blob, `saku-${analysis.wallet}-${analysis.start}-${analysis.end}.csv`);
+  const fileWallet = analysis.wallet.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-|-$/g, '') || 'semua-dompet';
+  downloadFile(blob, `saku-${fileWallet}-${analysis.start}-${analysis.end}.csv`);
 };
 
 function renderReport() {
@@ -402,7 +439,8 @@ function renderReport() {
   $('#report-month').value = month;
   $('#report-year').value = year;
   $('#report-year').removeAttribute('aria-invalid');
-  const report = monthlyReport(state.transactions, reportMonth);
+  walletFilterChoices($('#report-wallet'));
+  const report = monthlyReport(state.transactions, reportMonth, localDate(), { wallet: $('#report-wallet').value, wallets: state.wallets });
   drawPeriod(report);
   drawCategories(report);
   $('#report-heading').textContent = monthLabel(reportMonth);
@@ -431,7 +469,7 @@ function renderReport() {
 }
 
 function selectReportMonth(month, follow = false) {
-  try { monthlyReport([], month); }
+  try { monthlyReport([], month, localDate(), { wallet: $('#report-wallet').value, wallets: state.wallets }); }
   catch (error) { $('#report-error').textContent = error.message; return; }
   $('#report-error').textContent = '';
   reportMonth = month;
@@ -453,6 +491,7 @@ function selectReportPeriod() {
 }
 $('#report-month').addEventListener('change', selectReportPeriod);
 $('#report-year').addEventListener('change', selectReportPeriod);
+$('#report-wallet').addEventListener('change', () => { renderReport(); scheduleMoneyFit(); });
 $('#report-year').addEventListener('keydown', event => {
   if (event.key === 'Enter') { event.preventDefault(); selectReportPeriod(); }
 });
@@ -506,15 +545,162 @@ function celebrate(mood) {
     setExpression(summarize(state.transactions), state.transactions.length);
   }, 12000);
 }
+
+function walletLogo(wallet) {
+  const logo = PROVIDERS.find(provider => provider.logo && provider.logo === wallet.logo)?.logo;
+  return logo ? `<img src="./icons/${logo}.png" alt="" width="44" height="44" loading="lazy">` : icon(wallet.icon);
+}
+
+function renderWalletCards(summary) {
+  $('#wallet-grid').innerHTML = summary.walletGroups.map(group => {
+    const active = group.accounts.filter(account => !account.archived);
+    const count = group.id === 'cash' ? 'Tunai' : `${active.length} akun aktif`;
+    return `<button class="wallet-card wallet-group-card ${group.id}" data-wallet-group="${group.id}" aria-label="Buka ${group.name}, saldo ${rupiah(group.balance)}"><span class="wallet-icon">${icon(group.icon)}</span><h3>${group.name}<small>${count}</small></h3><strong data-money class="${group.balance < 0 ? 'negative' : ''}">${rupiah(group.balance)}</strong><span class="wallet-open">Lihat akun ›</span></button>`;
+  }).join('');
+}
+
+const walletDialog = $('#wallet-dialog');
+function showWalletDialog(title, markup) {
+  $('#wallet-dialog-title').textContent = title;
+  $('#wallet-dialog-content').innerHTML = markup;
+  if (!walletDialog.open) walletDialog.showModal();
+}
+
+function walletGroupMarkup(groupID) {
+  const group = WALLET_GROUPS.find(item => item.id === groupID);
+  const accounts = state.wallets.filter(wallet => wallet.group === groupID);
+  return `${groupID !== 'cash' ? `<div class="wallet-dialog-actions"><button class="button button-primary" data-add-wallet="${groupID}">${icon('plus')} Tambah akun ${group.name}</button></div>` : ''}
+    <div class="account-list">${accounts.map(wallet => {
+      const balance = accountBalance(state, wallet.id);
+      return `<article class="account-row ${wallet.archived ? 'archived' : ''}"><span class="account-logo">${walletLogo(wallet)}</span><span class="account-meta"><b>${escapeHTML(wallet.name)}</b><small>${wallet.archived ? 'Diarsipkan · riwayat tetap tersimpan' : `${providerOf(wallet.provider)?.name || 'Akun khusus'}${state.wallets.some(item=>item.id!==wallet.id&&item.name===wallet.name) ? ` · ${wallet.id}` : ''}${wallet.id === 'bank' && state.walletMigration.status !== 'done' ? ' · saldo lama' : ''}`}</small></span><strong class="${balance < 0 ? 'negative' : ''}">${rupiah(balance)}</strong><div class="account-actions">${wallet.archived ? `<button class="text-button" data-restore-wallet="${wallet.id}">Pulihkan</button>` : `<button class="text-button" data-adjust-wallet="${wallet.id}">Sesuaikan saldo</button>${wallet.group !== 'cash' ? `<button class="text-button" data-archive-wallet="${wallet.id}" ${balance !== 0 ? 'disabled title="Saldo harus Rp0"' : ''}>Arsipkan</button>` : ''}`}</div></article>`;
+    }).join('') || '<p class="muted">Belum ada akun. Tambahkan akun pertama untuk mulai mencatat.</p>'}</div>
+    ${state.walletMigration.status === 'pending' || state.walletMigration.status === 'skipped' ? `<div class="wallet-dialog-actions"><button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button></div>` : ''}`;
+}
+
+function openWalletGroup(groupID) {
+  const group = WALLET_GROUPS.find(item => item.id === groupID);
+  if (!group) return;
+  showWalletDialog(group.name, walletGroupMarkup(groupID));
+  walletDialog.dataset.group = groupID;
+}
+
+function openWalletManager() {
+  showWalletDialog('Kelola akun dompet', `<div class="wallet-manager-groups">${WALLET_GROUPS.map(group => {
+    const total = summarize(state.transactions,state.openingBalances,state.wallets).walletGroups.find(item=>item.id===group.id);
+    return `<button class="wallet-manager-group" data-wallet-group="${group.id}"><span class="wallet-icon">${icon(group.icon)}</span><span><b>${group.name}</b><small>${state.wallets.filter(wallet=>wallet.group===group.id&&!wallet.archived).length} akun aktif</small></span><strong>${rupiah(total.balance)}</strong><span>›</span></button>`;
+  }).join('')}</div>${state.walletMigration.status === 'pending' || state.walletMigration.status === 'skipped' ? `<button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button>` : ''}`);
+  walletDialog.dataset.group = '';
+}
+
+function openAddWallet(groupID) {
+  const group = WALLET_GROUPS.find(item => item.id === groupID);
+  const providers = PROVIDERS.filter(provider => provider.group === groupID && provider.id !== 'cash');
+  showWalletDialog(`Tambah akun ${group.name}`, `<form id="add-wallet-form">
+    <label class="field">Penyedia<select name="provider">${providers.map(provider=>`<option value="${provider.id}">${provider.name}</option>`).join('')}</select></label>
+    <label class="field">Nama akun<input name="name" maxlength="60" placeholder="Contoh: ${groupID === 'bank' ? 'BCA Gaji' : 'GoPay Harian'}"></label>
+    <label class="field">Saldo awal<input name="openingBalance" inputmode="numeric" autocomplete="off" placeholder="0" value="0"></label>
+    <p class="form-hint">Boleh isi saldo sebenarnya saat mulai memakai akun. Saldo awal tidak menambah pemasukan atau anggaran.</p><p id="wallet-form-error" class="form-error" role="alert"></p>
+    <button class="button button-primary full-width" type="submit">Simpan akun</button></form>`);
+  const form = $('#add-wallet-form');
+  form.elements.provider.onchange = () => { const provider=providerOf(form.elements.provider.value); form.elements.name.placeholder=provider?.custom?'Tulis nama penyedia':provider?.name || 'Nama akun'; };
+  form.elements.openingBalance.addEventListener('input', event => formatAmountInput(event.target));
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const provider = form.elements.provider.value;
+    const name = form.elements.name.value.trim();
+    const value = Number(form.elements.openingBalance.value.replaceAll('.',''));
+    try {
+      await commit(latest => addWallet(latest,{ id:crypto.randomUUID(), group:groupID, provider, name, openingBalance:value }));
+      toast('Akun dompet ditambahkan.');
+      openWalletGroup(groupID);
+    } catch(error) { $('#wallet-form-error').textContent=error.message; }
+  };
+}
+
+function openWalletAdjustment(id) {
+  const wallet = accountOf(id), balance = accountBalance(state,id);
+  showWalletDialog('Sesuaikan saldo', `<form id="adjust-wallet-form"><p class="muted">${escapeHTML(wallet.name)} · saldo tercatat ${rupiah(balance)}. Isi saldo sebenarnya; selisih akan masuk Riwayat sebagai Penyesuaian saldo tanpa memengaruhi pemasukan, pengeluaran, atau anggaran.</p>
+    <label class="field">Saldo sebenarnya<input name="actual" inputmode="numeric" autocomplete="off" value="${balance.toLocaleString('id-ID')}" required></label><p id="adjustment-preview" class="form-hint"></p><p id="wallet-form-error" class="form-error" role="alert"></p><button class="button button-primary full-width" type="submit">Simpan penyesuaian</button></form>`);
+  const form = $('#adjust-wallet-form'), input = form.elements.actual;
+  const update = () => { const value=Number(input.value.replaceAll('.','')); const delta=value-balance; $('#adjustment-preview').textContent=Number.isSafeInteger(value)?`Penyesuaian: ${delta>0?'+':''}${rupiah(delta)}`:'Masukkan nominal rupiah bulat.'; };
+  input.addEventListener('input',event=>{formatAmountInput(event.target,true);update();}); update();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const actual=Number(input.value.replaceAll('.',''));
+    try { await commit(latest=>adjustWalletBalance(latest,id,actual,{transactionID:crypto.randomUUID()})); toast('Penyesuaian saldo tersimpan di Riwayat.'); openWalletGroup(wallet.group); }
+    catch(error) { $('#wallet-form-error').textContent=error.message; }
+  };
+}
+
+function migrationRows() {
+  return [...$('#migration-allocations').querySelectorAll('.migration-allocation')].map(row=>({
+    provider: row.querySelector('[name=provider]').value,
+    name: row.querySelector('[name=name]').value.trim(),
+    amount: Number(row.querySelector('[name=amount]').value),
+  }));
+}
+
+function updateMigrationTotal() {
+  if (!$('#migration-total')) return;
+  const rows=migrationRows(), total=rows.reduce((sum,row)=>sum+row.amount,0), expected=accountBalance(state,'bank');
+  $('#migration-total').textContent=`Alokasi ${rupiah(total)} · saldo Bank lama ${rupiah(expected)}`;
+  $('#save-wallet-migration').disabled=!rows.length || rows.some(row=>!Number.isSafeInteger(row.amount)) || total!==expected;
+}
+
+function openWalletMigration() {
+  const balance=accountBalance(state,'bank'), providers=PROVIDERS.filter(provider=>provider.group==='bank');
+  const allocation=(provider='bca',name='BCA',amount=balance)=>`<div class="migration-allocation"><label class="field">Bank<select name="provider">${providers.map(item=>`<option value="${item.id}" ${item.id===provider?'selected':''}>${item.name}</option>`).join('')}</select></label><label class="field">Nama rekening<input name="name" maxlength="60" value="${escapeHTML(name)}"></label><label class="field">Alokasi<input name="amount" type="number" step="1" value="${amount}"></label><button type="button" class="text-button" data-remove-allocation aria-label="Hapus rekening">Hapus</button></div>`;
+  showWalletDialog('Petakan saldo Bank lama', `<p class="muted">Saldo Bank saat ini ${rupiah(balance)}. Pilih satu rekening atau bagi ke beberapa rekening. Riwayat lama akan tetap berada di akun Bank lama yang diarsipkan; akun baru menerima alokasi. Total alokasi harus sama persis dan tidak dibuat pemasukan atau pengeluaran.</p>
+    <div id="migration-allocations">${allocation()}</div><button type="button" class="text-button" id="add-migration-allocation">+ Tambah rekening</button><p id="migration-total" class="data-box"></p><p id="migration-error" class="form-error" role="alert"></p>
+    <div class="wallet-dialog-actions"><button type="button" class="button button-primary" id="save-wallet-migration">Simpan migrasi</button><button type="button" class="text-button" id="skip-wallet-migration">Lewati untuk sekarang</button></div>`);
+  const container=$('#migration-allocations');
+  container.addEventListener('input',updateMigrationTotal);
+  container.addEventListener('change',event=>{
+    if(event.target.name==='provider'){const p=providerOf(event.target.value);const name=event.target.closest('.migration-allocation').querySelector('[name=name]');name.value=p?.custom?'':p?.name||'';}
+    updateMigrationTotal();
+  });
+  container.onclick=event=>{
+    if(!event.target.closest('[data-remove-allocation]')) return;
+    event.target.closest('.migration-allocation').remove(); updateMigrationTotal();
+  };
+  $('#add-migration-allocation').onclick=()=>{container.insertAdjacentHTML('beforeend',allocation('bri','BRI',0));updateMigrationTotal();};
+  $('#save-wallet-migration').onclick=async()=>{
+    try { await commit(latest=>migrateLegacyBank(latest,migrationRows()));walletDialog.close();toast('Saldo Bank berhasil dipetakan tanpa mengubah total.'); }
+    catch(error) { $('#migration-error').textContent=error.message; }
+  };
+  $('#skip-wallet-migration').onclick=async()=>{
+    try { await commit(latest=>skipLegacyBankMigration(latest));walletDialog.close();toast('Saldo Bank lama tetap utuh. Migrasi bisa dilanjutkan dari Pengaturan.'); }
+    catch(error) { $('#migration-error').textContent=error.message; }
+  };
+  updateMigrationTotal();
+}
+
+$('#close-wallet-dialog').onclick=()=>walletDialog.close();
+$('#wallet-grid').onclick=event=>{const group=event.target.closest('[data-wallet-group]')?.dataset.walletGroup;if(group)openWalletGroup(group);};
+$('#manage-wallets-button').onclick=$('#settings-wallets').onclick=openWalletManager;
+$('#settings-migration').onclick=$('#start-wallet-migration').onclick=()=>openWalletMigration();
+$('#wallet-review').querySelector('#start-wallet-migration').onclick=()=>openWalletMigration();
+walletDialog.addEventListener('click',async event=>{
+  const button=event.target.closest('button'); if(!button)return;
+  if(button.dataset.walletGroup)return openWalletGroup(button.dataset.walletGroup);
+  if(button.dataset.addWallet)return openAddWallet(button.dataset.addWallet);
+  if(button.dataset.adjustWallet)return openWalletAdjustment(button.dataset.adjustWallet);
+  if(button.hasAttribute('data-migrate-bank'))return openWalletMigration();
+  if(button.dataset.restoreWallet){try{await commit(latest=>restoreWallet(latest,button.dataset.restoreWallet));toast('Akun dipulihkan.');}catch(error){toast(error.message);}return openWalletManager();}
+  if(button.dataset.archiveWallet){const wallet=accountOf(button.dataset.archiveWallet);if(!await confirmAction('Arsipkan akun?',`${wallet.name} memiliki saldo Rp0. Riwayatnya tetap tersimpan dan akun bisa dipulihkan kapan saja.`,'Arsipkan'))return;try{await commit(latest=>archiveWallet(latest,wallet.id));toast('Akun diarsipkan. Riwayat tetap tersimpan.');}catch(error){toast(error.message);}return openWalletGroup(wallet.group);}
+});
+
 function render() {
-  renderPersonalization(state.preferences);
+  renderPersonalization(state.preferences, state.wallets);
   $('#today-label').textContent = dateLabel(localDate(), {weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const summary = summarize(state.transactions, state.openingBalances);
+  const summary = summarize(state.transactions, state.openingBalances, state.wallets);
   setExpression(summary, state.transactions.length, celebration);
   renderInsights(summary);
   renderPlans();
-  $('#wallet-grid').innerHTML = summary.wallets.map(wallet => `<article class="wallet-card ${wallet.id}"><span class="wallet-icon">${icon(wallet.icon)}</span><h3>${wallet.name}</h3><strong data-money class="${wallet.balance < 0 ? 'negative' : ''}">${rupiah(wallet.balance)}</strong></article>`).join('');
-  $('#wallet-review').hidden = !state.walletReviewNeeded;
+  renderWalletCards(summary);
+  walletFilterChoices($('#filter-wallet'));
+  $('#wallet-review').hidden = state.walletMigration.status !== 'pending';
+  $('#settings-migration').hidden = !['pending','skipped'].includes(state.walletMigration.status);
   $('#wallet-warning').hidden = !summary.wallets.some(wallet => wallet.balance < 0);
   $('#balance').textContent = rupiah(summary.balance);
   $('#income-total').textContent = rupiah(summary.income);
@@ -589,8 +775,8 @@ function routineCard(rule, today) {
   const { id, date, paused, type, frequency } = rule;
   const due = !paused && date <= today;
   const label = paused ? 'Dijeda' : date < today ? 'Terlewat' : due ? 'Hari ini' : 'Mendatang';
-  const wallet = walletOf(rule.wallet).name;
-  const detail = type === 'transfer' ? `${wallet} → ${walletOf(rule.toWallet).name}` : `${rule.source || categoryOf(rule.category).name} · ${wallet}`;
+  const wallet = accountOf(rule.wallet)?.name || 'Dompet';
+  const detail = type === 'transfer' ? `${wallet} → ${accountOf(rule.toWallet)?.name || 'Dompet'}` : `${rule.source || categoryOf(rule.category).name} · ${wallet}`;
   const goal = rule.goalId && state.goals.find(g => g.id === rule.goalId);
   return `<article class="plan-card ${due ? 'gold due' : 'lilac'}" tabindex="-1" id="routine-${id}">
     <header><span class="plan-symbol">${icon(type === 'transfer' ? 'transfer' : type === 'income' ? 'arrow-down-left' : 'arrow-up-right')}</span><div><h3>${escapeHTML(rule.name)}</h3><p>${FREQUENCIES[frequency]} · ${dateLabel(date)}</p></div><b>${label}</b></header>
@@ -732,7 +918,7 @@ function updateHint() {
 
 function updateTransferDestination() {
   [...$('#to-wallet').options].forEach(option => { option.disabled = option.value === $('#wallet').value; });
-  if ($('#to-wallet').value === $('#wallet').value) $('#to-wallet').value = WALLETS.find(wallet => wallet.id !== $('#wallet').value).id;
+  if ($('#to-wallet').value === $('#wallet').value) $('#to-wallet').value = state.wallets.find(wallet => !wallet.archived && wallet.id !== $('#wallet').value)?.id || '';
 }
 $('#wallet').addEventListener('change', updateTransferDestination);
 
@@ -762,8 +948,8 @@ function openForm(type, record = null, mode = 'transaction') {
   $('#target-goal').innerHTML = '<option value="">Tanpa target</option>' + state.goals.map(goal => `<option value="${goal.id}">${escapeHTML(goal.name)}</option>`).join('');
   $('#target-goal').value = record?.goalId || '';
   $('#note').value = record?.note || (occurrence ? record.name : '');
-  $('#wallet').value = record?.wallet || (state.preferences.wallet === 'last' ? state.lastWallet : state.preferences.wallet);
-  $('#to-wallet').value = record?.toWallet || ($('#wallet').value === 'gopay' ? 'bank' : 'gopay');
+  activeWalletChoices($('#wallet'), record?.wallet || (state.preferences.wallet === 'last' ? state.lastWallet : state.preferences.wallet), !!record);
+  activeWalletChoices($('#to-wallet'), record?.toWallet || state.wallets.find(wallet=>!wallet.archived && wallet.id!==$('#wallet').value)?.id, !!record);
   $('#transfer-fee').value = record?.fee ? record.fee.toLocaleString('id-ID') : '';
   $('#form-error').textContent = '';
   updateType(record?.type || type);
@@ -806,7 +992,7 @@ document.addEventListener('click', async event => {
   if (target.dataset.delete) {
     const record = state.transactions.find(record => record.id === target.dataset.delete);
     if (!record) return;
-    if (await confirmAction('Hapus catatan ini?', `${rupiah(record.amount)} · ${record.type === 'transfer' ? `${walletOf(record.wallet).name} → ${walletOf(record.toWallet).name}` : record.source || categoryOf(record.category).name}. Saldo dompet dan anggaran akan dihitung ulang.`, 'Hapus catatan')) {
+    if (await confirmAction('Hapus catatan ini?', `${record.type === 'adjustment' ? 'Penyesuaian saldo' : rupiah(record.amount)} · ${record.type === 'transfer' ? `${accountOf(record.wallet)?.name || 'Dompet'} → ${accountOf(record.toWallet)?.name || 'Dompet'}` : record.source || categoryOf(record.category)?.name || accountOf(record.wallet)?.name}. Saldo dan laporan akan dihitung ulang.`, 'Hapus catatan')) {
       try { await commit(latest => ({ ...latest, transactions: latest.transactions.filter(item => item.id !== record.id) })); toast('Catatan dihapus. Anggaran sudah diperbarui.'); }
       catch (error) { toast(error.message); }
     }
@@ -814,9 +1000,10 @@ document.addEventListener('click', async event => {
 });
 
 $('#close-form').onclick = () => $('#transaction-dialog').close();
-function formatAmountInput(input) {
+function formatAmountInput(input, allowNegative = false) {
+  const negative = allowNegative && /^\s*-/.test(input.value);
   const digits = input.value.replace(/\D/g, '').slice(0, 13);
-  input.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+  input.value = digits ? `${negative ? '-' : ''}${Number(digits).toLocaleString('id-ID')}` : negative ? '-' : '';
 }
 ['amount', 'transfer-fee', 'goal-amount'].forEach(id => $(`#${id}`).addEventListener('input', event => formatAmountInput(event.target)));
 $('#category').addEventListener('change', updateHint);
@@ -826,13 +1013,15 @@ $('#transaction-form').addEventListener('submit', async event => {
   $('#form-error').textContent = '';
   $('#save-button').disabled = true;
   try {
-    const original = state.transactions.find(record => record.id === editingId);
+    const openedID = editingId;
+    const original = state.transactions.find(record => record.id === openedID);
     const goalId = !$('#target-goal').disabled && $('#target-goal').value || undefined;
-    const record = validateTransaction({ id: editingId || crypto.randomUUID(), type: formType, amount: Number($('#amount').value.replace(/\./g, '')), wallet: $('#wallet').value, toWallet: $('#to-wallet').value, fee: Number($('#transfer-fee').value.replace(/\./g, '')), date: $('#date').value, source: $('#source').value, category: $('#category').value, note: $('#note').value, createdAt: original?.createdAt ?? Date.now(), goalId });
+    const record = validateTransaction({ id: editingId || crypto.randomUUID(), type: formType, amount: Number($('#amount').value.replace(/\./g, '')), wallet: $('#wallet').value, toWallet: $('#to-wallet').value, fee: Number($('#transfer-fee').value.replace(/\./g, '')), date: $('#date').value, source: $('#source').value, category: $('#category').value, note: $('#note').value, createdAt: original?.createdAt ?? Date.now(), goalId }, state.wallets);
     const rule = activeRule, mode = formMode;
     if (mode === 'transaction' && !editingId) {
-      const similar = recentMatch((await loadState()).transactions, record);
-      if (similar && !await confirmAction('Transaksi serupa baru dicatat', `${dateLabel(similar.date)} · ${walletOf(similar.wallet).name} · ${rupiah(similar.amount)}. ${similar.note || similar.source || categoryOf(similar.category)?.name || 'Pindah uang'} — dalam 5 menit terakhir. Simpan transaksi ini juga?`, 'Tetap simpan', 'Periksa kembali')) return;
+      const saved = await loadState();
+      const similar = recentMatch(saved.transactions, record);
+      if (similar && !await confirmAction('Transaksi serupa baru dicatat', `${dateLabel(similar.date)} · ${accountOf(similar.wallet)?.name || 'Dompet'} · ${rupiah(similar.amount)}. ${similar.note || similar.source || categoryOf(similar.category)?.name || 'Pindah uang'} — dalam 5 menit terakhir. Simpan transaksi ini juga?`, 'Tetap simpan', 'Periksa kembali')) return;
     }
     const frequency = $('#schedule-frequency').value;
     const name = $('#schedule-name').value;
@@ -845,8 +1034,8 @@ $('#transaction-form').addEventListener('submit', async event => {
         const schedule = { ...record, id: rule?.id ?? record.id, name, frequency, anchor, paused: rule?.paused ?? false };
         return { ...latest, schedules: rule ? latest.schedules.map(item => item.id === rule.id ? schedule : item) : [...latest.schedules, schedule] };
       }
-      if (editingId && !latest.transactions.some(item => item.id === editingId)) throw new Error('Transaksi ini sudah dihapus di tab lain. Tutup form dan periksa riwayat.');
-      const transactions = editingId ? latest.transactions.map(item => item.id === editingId ? record : item) : [...latest.transactions, record];
+      if (openedID && !latest.transactions.some(item => item.id === openedID)) throw new Error('Transaksi ini sudah dihapus di tab lain. Tutup form dan periksa riwayat.');
+      const transactions = openedID ? latest.transactions.map(item => item.id === openedID ? record : item) : [...latest.transactions, record];
       return { ...latest, lastWallet: record.wallet, lastType: record.type, transactions };
     });
     $('#transaction-dialog').close();
@@ -854,7 +1043,7 @@ $('#transaction-form').addEventListener('submit', async event => {
       if (!rule && goalId) $('.plan-switch [data-plan=routines]').click();
       return toast('Jadwal tersimpan. Saldo belum berubah.');
     }
-    if (!editingId && record.type === 'income') celebrate('happy');
+    if (!openedID && record.type === 'income') celebrate('happy');
     if (goalId && !wasComplete && goalProgress(state).some(g => g.id === goalId && !g.remaining)) {
       celebrate('celebrate');
       return toast('Target tercapai! Selamat, tabunganmu sudah cukup.');
@@ -863,7 +1052,7 @@ $('#transaction-form').addEventListener('submit', async event => {
       const next = nextDueDate(rule);
       return toast(next ? `Transaksi dicatat. Jadwal berikutnya ${dateLabel(next)}.` : 'Transaksi terakhir dicatat.');
     }
-    toast(editingId ? 'Perubahan tersimpan. Anggaran sudah diperbarui.' : 'Transaksi tersimpan di perangkatmu.');
+    toast(openedID ? 'Perubahan tersimpan. Anggaran sudah diperbarui.' : 'Transaksi tersimpan di perangkatmu.');
   } catch (error) { $('#form-error').textContent = error.message; }
   finally { $('#save-button').disabled = false; }
 });
@@ -871,11 +1060,11 @@ $('#transaction-form').addEventListener('submit', async event => {
 ['search', 'filter-type', 'filter-month', 'filter-wallet'].forEach(id => $(`#${id}`).addEventListener('input', renderHistory));
 $('#clear-filters').onclick = () => { $('#search').value = ''; $('#filter-type').value = 'all'; $('#filter-wallet').value = 'all'; $('#filter-month').value = ''; renderHistory(); };
 $('#dismiss-wallet-review').onclick = async () => {
-  try { await commit(latest => ({ ...latest, walletReviewNeeded: false })); } catch (error) { toast(error.message); }
+  try { await commit(latest => skipLegacyBankMigration(latest)); } catch (error) { toast(error.message); }
 };
 $('#opening-button').onclick = () => {
   if (!ready) return toast('Penyimpanan belum siap.');
-  $('#opening-fields').innerHTML = WALLETS.map(wallet => `<label class="field">${wallet.name}<input id="opening-${wallet.id}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Saldo awal ${wallet.name}" value="${state.openingBalances[wallet.id].toLocaleString('id-ID')}"></label>`).join('');
+  $('#opening-fields').innerHTML = state.wallets.filter(wallet=>!wallet.archived).map(wallet => `<label class="field">${escapeHTML(wallet.name)}<input id="opening-${wallet.id}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Saldo awal ${escapeHTML(wallet.name)}" value="${state.openingBalances[wallet.id].toLocaleString('id-ID')}"></label>`).join('');
   $$('#opening-fields input').forEach(input => input.addEventListener('input', () => formatAmountInput(input)));
   $('#opening-hint').textContent = state.transactions.length ? `Sudah ada ${state.transactions.length} catatan. Saldo dompet = saldo awal + pemasukan − pengeluaran ± pindah uang.` : 'Boleh isi 0 untuk dompet yang belum digunakan.';
   $('#opening-error').textContent = '';
@@ -889,7 +1078,7 @@ $('#opening-form').addEventListener('submit', async event => {
   $('#save-opening').disabled = true;
   $('#opening-error').textContent = '';
   try {
-    const openingBalances = validateOpeningBalances(Object.fromEntries(WALLETS.map(wallet => [wallet.id, Number($(`#opening-${wallet.id}`).value.replace(/\./g, ''))])));
+    const openingBalances = validateOpeningBalances(Object.fromEntries(state.wallets.map(wallet => [wallet.id, $(`#opening-${wallet.id}`) ? Number($(`#opening-${wallet.id}`).value.replace(/\./g, '')) : state.openingBalances[wallet.id]])), state.wallets);
     await commit(latest => ({ ...latest, openingBalances }));
     $('#opening-dialog').close();
     toast('Saldo awal tersimpan. Total dompet sudah diperbarui.');

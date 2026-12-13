@@ -1,13 +1,46 @@
-export const APP_VERSION = '0.8.0';
+export const APP_VERSION = '0.9.0';
+export const DATA_SCHEMA_VERSION = 4;
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
 export const FREQUENCIES = { daily: 'Harian', weekly: 'Mingguan', monthly: 'Bulanan', yearly: 'Tahunan' };
-export const WALLETS = [
-  { id: 'cash', name: 'Cash', icon: 'wallet' },
-  { id: 'gopay', name: 'GoPay', icon: 'phone' },
-  { id: 'bank', name: 'Bank', icon: 'bank' },
+export const WALLET_GROUPS = [
+  { id: 'cash', name: 'Cash', icon: 'wallet', description: 'Uang tunai yang kamu pegang' },
+  { id: 'ewallet', name: 'E-Wallet', icon: 'phone', description: 'Saldo aplikasi pembayaran' },
+  { id: 'bank', name: 'Bank', icon: 'bank', description: 'Saldo rekening bank' },
 ];
-export const walletOf = id => WALLETS.find(wallet => wallet.id === id);
+export const PROVIDERS = [
+  { id: 'cash', group: 'cash', name: 'Cash', icon: 'wallet' },
+  { id: 'dana', group: 'ewallet', name: 'DANA', logo: 'dana' },
+  { id: 'gopay', group: 'ewallet', name: 'GoPay', logo: 'gopay' },
+  { id: 'shopeepay', group: 'ewallet', name: 'ShopeePay', logo: 'shopeepay' },
+  { id: 'ovo', group: 'ewallet', name: 'OVO', logo: 'ovo' },
+  { id: 'linkaja', group: 'ewallet', name: 'LinkAja', logo: 'linkaja' },
+  { id: 'other-ewallet', group: 'ewallet', name: 'Lainnya', icon: 'phone', custom: true },
+  { id: 'bca', group: 'bank', name: 'BCA', logo: 'bca' },
+  { id: 'bri', group: 'bank', name: 'BRI', logo: 'bri' },
+  { id: 'mandiri', group: 'bank', name: 'Mandiri', logo: 'mandiri' },
+  { id: 'bni', group: 'bank', name: 'BNI', logo: 'bni' },
+  { id: 'bsi', group: 'bank', name: 'BSI', logo: 'bsi' },
+  { id: 'cimb', group: 'bank', name: 'CIMB Niaga', logo: 'cimb' },
+  { id: 'seabank', group: 'bank', name: 'SeaBank', logo: 'seabank' },
+  { id: 'jago', group: 'bank', name: 'Bank Jago', logo: 'jago' },
+  { id: 'blu', group: 'bank', name: 'blu by BCA Digital', logo: 'blu' },
+  { id: 'superbank', group: 'bank', name: 'Superbank', logo: 'superbank' },
+  { id: 'other-bank', group: 'bank', name: 'Lainnya', icon: 'bank', custom: true },
+];
+const legacyWallets = [
+  { id: 'cash', group: 'cash', provider: 'cash', name: 'Cash', icon: 'wallet', logo: '', archived: false },
+  { id: 'gopay', group: 'ewallet', provider: 'gopay', name: 'GoPay', icon: 'phone', logo: 'gopay', archived: false },
+  { id: 'bank', group: 'bank', provider: 'bank', name: 'Bank', icon: 'bank', logo: '', archived: false },
+];
+// Kept as the compatibility catalog for callers that do not have a state yet.
+export const WALLETS = legacyWallets;
+export const walletOf = (id, wallets = WALLETS) => wallets.find(wallet => wallet.id === id);
+export const walletGroupOf = (id, wallets = WALLETS) => {
+  const wallet = typeof id === 'object' ? id : walletOf(id, wallets);
+  return WALLET_GROUPS.find(group => group.id === wallet?.group);
+};
+export const providerOf = id => PROVIDERS.find(provider => provider.id === id);
 export const GROUPS = [
   { id: 'needs', name: 'Kebutuhan pokok', percent: 50, icon: 'home', description: 'Untuk keseharian yang terjaga' },
   { id: 'wants', name: 'Keinginan', percent: 30, icon: 'sparkles', description: 'Nikmati hal yang kamu suka' },
@@ -46,30 +79,64 @@ function validDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value >= '1900-01-01' && value <= '9999-12-31';
 }
 
-export function validateTransaction(raw) {
+const walletID = /^[a-zA-Z0-9_-]{1,100}$/;
+
+export function validateWallets(raw) {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 100) throw new Error('Daftar dompet tidak valid atau melebihi 100 akun.');
+  const ids = new Set();
+  const wallets = raw.map(item => {
+    if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !walletID.test(item.id) || ids.has(item.id)) throw new Error('ID dompet tidak valid atau ganda.');
+    if (typeof item.name !== 'string' || !item.name.trim() || item.name.length > 60) throw new Error('Nama dompet wajib diisi, maksimal 60 karakter.');
+    if (!WALLET_GROUPS.some(group => group.id === item.group)) throw new Error('Kelompok dompet tidak dikenal.');
+    if (typeof item.provider !== 'string' || item.provider.length > 80) throw new Error('Penyedia dompet tidak valid.');
+    if (item.logo !== undefined && (typeof item.logo !== 'string' || item.logo.length > 80)) throw new Error('Logo dompet tidak valid.');
+    if (item.archived !== undefined && typeof item.archived !== 'boolean') throw new Error('Status arsip dompet tidak valid.');
+    ids.add(item.id);
+    const provider = providerOf(item.provider);
+    const legacy = item.id === 'bank' && item.group === 'bank' && item.provider === 'bank';
+    if (!legacy && provider?.group !== item.group) throw new Error('Penyedia tidak sesuai dengan kelompok dompet.');
+    if (['last','all'].includes(item.id) || (item.group === 'cash') !== (item.id === 'cash') || (item.group === 'cash' && item.archived)) throw new Error('Identitas dompet tidak valid.');
+    return {
+      id: item.id,
+      group: item.group,
+      provider: item.provider,
+      name: item.name.trim(),
+      icon: walletGroupOf(item).icon,
+      logo: provider?.logo || '',
+      archived: item.archived === true,
+    };
+  });
+  if (!ids.has('cash')) throw new Error('Dompet Cash wajib ada.');
+  return wallets;
+}
+
+export function validateTransaction(raw, wallets = WALLETS) {
   if (!raw || typeof raw !== 'object') throw new Error('Format transaksi tidak valid.');
   if (typeof raw.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(raw.id)) throw new Error('ID transaksi tidak valid.');
-  if (!['income', 'expense', 'transfer'].includes(raw.type)) throw new Error('Jenis transaksi tidak valid.');
+  if (!['income', 'expense', 'transfer', 'adjustment'].includes(raw.type)) throw new Error('Jenis transaksi tidak valid.');
   if (!Number.isSafeInteger(raw.amount) || raw.amount <= 0 || raw.amount > MAX_AMOUNT) throw new Error('Nominal harus berupa rupiah bulat, lebih dari 0, maksimal Rp1 triliun.');
   if (!validDate(raw.date)) throw new Error('Tanggal transaksi tidak valid.');
   if (typeof raw.note !== 'string' || raw.note.length > 240) throw new Error('Catatan maksimal 240 karakter.');
   if (!Number.isSafeInteger(raw.createdAt) || raw.createdAt < 0 || raw.createdAt > 8_640_000_000_000_000) throw new Error('Waktu pencatatan tidak valid.');
   const wallet = raw.wallet === undefined ? 'cash' : raw.wallet;
-  if (!walletOf(wallet)) throw new Error('Dompet tidak dikenal. Pilih Cash, GoPay, atau Bank.');
+  if (!walletOf(wallet, wallets)) throw new Error('Dompet tidak dikenal. Pilih akun yang tersedia.');
   let source = '', category = '', toWallet = '', fee = 0;
-  if (raw.type === 'income') {
+  if (raw.type === 'adjustment') {
+    if (!Number.isSafeInteger(raw.delta) || Math.abs(raw.delta) !== raw.amount) throw new Error('Perubahan saldo tidak cocok dengan nominal.');
+  } else if (raw.type === 'income') {
     if (typeof raw.source !== 'string' || !raw.source.trim() || raw.source.length > 80) throw new Error('Isi sumber pemasukan, maksimal 80 karakter.');
     source = raw.source.trim();
   } else if (raw.type === 'expense') {
     if (!categoryOf(raw.category)) throw new Error('Kategori pengeluaran tidak dikenal.');
     category = raw.category;
   } else {
-    if (!walletOf(raw.toWallet) || raw.toWallet === wallet) throw new Error('Pilih dompet tujuan yang berbeda dari dompet asal.');
+    if (!walletOf(raw.toWallet, wallets) || raw.toWallet === wallet) throw new Error('Pilih dompet tujuan yang berbeda dari dompet asal.');
     toWallet = raw.toWallet;
     fee = raw.fee ?? 0;
     if (!Number.isSafeInteger(fee) || fee < 0 || fee > MAX_AMOUNT) throw new Error('Biaya admin harus berupa rupiah bulat, mulai dari 0, maksimal Rp1 triliun.');
   }
   const record = { id: raw.id, type: raw.type, amount: raw.amount, date: raw.date, source, category, wallet, ...(raw.type === 'transfer' ? { toWallet, fee } : {}), note: raw.note.trim(), createdAt: raw.createdAt };
+  if (raw.type === 'adjustment') record.delta = raw.delta;
   if (raw.goalId !== undefined) {
     if (categoryOf(category)?.group !== 'savings' || typeof raw.goalId !== 'string' || !raw.goalId) throw new Error('Target hanya dapat ditautkan ke tabungan atau investasi.');
     record.goalId = raw.goalId;
@@ -77,12 +144,12 @@ export function validateTransaction(raw) {
   return record;
 }
 
-export function validateTransactions(records) {
+export function validateTransactions(records, wallets = WALLETS) {
   if (!Array.isArray(records) || records.length > MAX_TRANSACTIONS) throw new Error('Daftar transaksi tidak valid atau melebihi 50.000 catatan.');
   const ids = new Set();
   let total = 0;
   return records.map(raw => {
-    const record = validateTransaction(raw);
+    const record = validateTransaction(raw, wallets);
     if (ids.has(record.id)) throw new Error('Ada ID transaksi ganda pada data.');
     ids.add(record.id);
     total += record.amount + (record.fee || 0);
@@ -91,9 +158,10 @@ export function validateTransactions(records) {
   });
 }
 
-export function validateOpeningBalances(raw = { cash: 0, gopay: 0, bank: 0 }) {
+export function validateOpeningBalances(raw, wallets = WALLETS) {
+  raw ??= Object.fromEntries(wallets.map(({ id }) => [id, 0]));
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Format saldo awal tidak valid.');
-  return Object.fromEntries(WALLETS.map(({ id }) => {
+  return Object.fromEntries(wallets.map(({ id }) => {
     if (!Number.isSafeInteger(raw[id]) || raw[id] < 0 || raw[id] > MAX_AMOUNT) throw new Error('Saldo awal setiap dompet harus berupa rupiah bulat, mulai dari 0, maksimal Rp1 triliun.');
     return [id, raw[id]];
   }));
@@ -117,12 +185,13 @@ function validateGoal({ amount, deadline, icon, color }) {
   return { amount, deadline, icon, color };
 }
 
-function validateSchedule(row) {
+function validateSchedule(row, wallets = WALLETS) {
   const { frequency, anchor, paused } = row;
   if (typeof frequency !== 'string' || !Object.hasOwn(FREQUENCIES, frequency) || typeof paused !== 'boolean') throw new Error('Pengulangan tidak valid.');
   if (!Number.isInteger(anchor) || anchor < 1 || anchor > 31 || !row.wallet) throw new Error('Detail jadwal tidak lengkap.');
+  if (row.type === 'adjustment') throw new Error('Penyesuaian saldo tidak dapat dijadwalkan.');
   if (row.goalId !== undefined && typeof row.name === 'string' && row.name.trim().length > 60) throw new Error('Nama jadwal maksimal 60 karakter.');
-  const record = validateTransaction(row);
+  const record = validateTransaction(row, wallets);
   if (['monthly','yearly'].includes(frequency)) {
     const [year, month, day] = row.date.split('-').map(Number);
     if (day !== Math.min(anchor, new Date(year, month, 0).getDate())) throw new Error('Tanggal jadwal tidak sesuai.');
@@ -187,7 +256,7 @@ export const HOME_SECTIONS = { actions: 'Aksi cepat', insight: 'Saku Insight', p
 export const ACCENTS = { original: 'Saku Original', ocean: 'Ocean', lavender: 'Lavender', sunset: 'Sunset', blossom: 'Blossom', graphite: 'Graphite' };
 export const AVATARS = { smile: 'Senyum', wink: 'Kedip', happy: 'Ceria', cool: 'Kacamata' };
 
-export function preferences(input) {
+export function preferences(input, wallets = WALLETS) {
   const p = input && typeof input === 'object' ? input : {};
   const option = (key, choices) => choices.includes(p[key]) ? p[key] : choices[0];
   const keys = Object.keys(HOME_SECTIONS);
@@ -200,7 +269,7 @@ export function preferences(input) {
     avatar: avatar === 'photo' && !photo ? 'smile' : avatar, photo: avatar === 'photo' ? photo : '',
     mode: option('mode', ['system', 'light', 'dark']), accent: option('accent', Object.keys(ACCENTS)),
     motion: option('motion', ['system', 'minimal', 'active']), mascot: option('mascot', ['dynamic', 'static', 'off']),
-    wallet: walletOf(p.wallet) ? p.wallet : 'last', quick: option('quick', ['expense', 'income', 'last']),
+    wallet: p.wallet === 'last' || (walletOf(p.wallet, wallets) && !walletOf(p.wallet, wallets).archived) ? p.wallet : 'last', quick: option('quick', ['expense', 'income', 'last']),
     visibility: option('visibility', ['last', 'hide', 'show']),
     reminders: p.reminders !== false,
     order: [...order, ...keys.filter(key => !order.includes(key))], hidden: sections(p.hidden),
@@ -214,25 +283,35 @@ export function greeting(name, hour = new Date().getHours()) {
 
 export function normalizeState(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('Format data Saku tidak valid.');
-  if (raw.schemaVersion !== undefined && ![2, 3].includes(raw.schemaVersion)) throw new Error('Versi data Saku belum didukung. Perbarui aplikasi.');
+  if (raw.schemaVersion !== undefined && ![2, 3, DATA_SCHEMA_VERSION].includes(raw.schemaVersion)) throw new Error('Versi data Saku belum didukung. Perbarui aplikasi.');
   if (raw.schemaVersion && (!raw.openingBalances || !Array.isArray(raw.transactions) || raw.transactions.some(record => !record || record.wallet === undefined))) throw new Error('Data dompet pada catatan tidak lengkap.');
-  const legacy = Array.isArray(raw.transactions) && raw.transactions.some(record => record && record.wallet === undefined);
-  const transactions = validateTransactions(raw.transactions);
-  const goals = planList(raw.schemaVersion === 3 ? raw.goals : raw.goals ?? [], validateGoal);
-  const schedules = planList(raw.schemaVersion === 3 ? raw.schedules : raw.schedules ?? [], validateSchedule);
+  const legacy = !raw.wallets && !!(raw.schemaVersion || raw.transactions?.length || raw.openingBalances || raw.goals || raw.schedules);
+  const wallets = validateWallets(raw.schemaVersion === DATA_SCHEMA_VERSION ? raw.wallets : raw.wallets ?? legacyWallets);
+  const transactions = validateTransactions(raw.transactions, wallets);
+  const goals = planList(raw.schemaVersion >= 3 ? raw.goals : raw.goals ?? [], validateGoal);
+  const schedules = planList(raw.schemaVersion >= 3 ? raw.schedules : raw.schedules ?? [], row => validateSchedule(row, wallets));
+  if (schedules.some(rule => !rule.paused && [rule.wallet, rule.toWallet].some(id => walletOf(id, wallets)?.archived))) {
+    throw new Error('Jadwal aktif tidak dapat memakai akun yang diarsipkan. Pulihkan akun atau jeda jadwal.');
+  }
   const targetIds = new Set(goals.map(goal => goal.id));
   for (const rows of [transactions, schedules]) {
     if (rows.some(row => row.goalId && !targetIds.has(row.goalId))) throw new Error('Target tabungan tidak ditemukan. Periksa kembali rencana.');
   }
-  const openingBalances = validateOpeningBalances(raw.openingBalances);
+  const openingBalances = validateOpeningBalances(raw.openingBalances, wallets);
   const magnitude = transactions.reduce((total, record) => total + record.amount + (record.fee || 0), Object.values(openingBalances).reduce((a, b) => a + b, 0));
   if (!Number.isSafeInteger(magnitude)) throw new Error('Total nominal melebihi batas perhitungan aman.');
+  const balances = summarize(transactions, openingBalances, wallets).wallets;
+  if (balances.some(wallet => wallet.archived && wallet.balance !== 0)) throw new Error('Dompet hanya bisa diarsipkan saat saldonya tepat Rp0.');
+  const migrationStatus = legacy && raw.schemaVersion === 3 ? 'pending' : raw.walletMigration?.status ?? 'none';
+  if (!['none', 'pending', 'skipped', 'done'].includes(migrationStatus) ||
+      (['pending','skipped'].includes(migrationStatus) && walletOf('bank', wallets)?.provider !== 'bank')) throw new Error('Status migrasi Bank tidak valid.');
   return {
-    schemaVersion: 3, transactions, openingBalances, goals, schedules,
-    walletReviewNeeded: raw.walletReviewNeeded === true || legacy,
-    lastWallet: walletOf(raw.lastWallet) ? raw.lastWallet : 'cash',
+    schemaVersion: DATA_SCHEMA_VERSION, wallets, transactions, openingBalances, goals, schedules,
+    walletMigration: { status: migrationStatus },
+    walletReviewNeeded: !!raw.walletReviewNeeded || legacy,
+    lastWallet: walletOf(raw.lastWallet, wallets)?.archived === false ? raw.lastWallet : 'cash',
     lastType: ['income', 'expense', 'transfer'].includes(raw.lastType) ? raw.lastType : 'expense',
-    preferences: preferences(raw.preferences),
+    preferences: preferences(raw.preferences, wallets),
     backup: backupStatus(raw.backup),
     lastBackup: typeof raw.lastBackup === 'string' && Number.isFinite(Date.parse(raw.lastBackup)) ? raw.lastBackup : null,
   };
@@ -248,32 +327,149 @@ function backupStatus(raw = {}) {
   };
 }
 
-export function summarize(records, openingBalances = { cash: 0, gopay: 0, bank: 0 }) {
+export function summarize(records, openingBalances, wallets = WALLETS) {
   let income = 0, expense = 0;
-  const balances = { ...openingBalances };
+  const balances = Object.fromEntries(wallets.map(wallet => [wallet.id, openingBalances?.[wallet.id] ?? 0]));
   const used = { needs: 0, wants: 0, savings: 0 };
   for (const record of records) {
     const wallet = record.wallet || 'cash';
+    if (!(wallet in balances)) balances[wallet] = 0;
     if (record.type === 'income') { income += record.amount; balances[wallet] += record.amount; }
     else if (record.type === 'transfer') {
       const fee = record.fee || 0;
       balances[wallet] -= record.amount + fee;
+      if (!(record.toWallet in balances)) balances[record.toWallet] = 0;
       balances[record.toWallet] += record.amount;
       expense += fee;
       used.needs += fee;
-    } else {
+    } else if (record.type === 'expense') {
       expense += record.amount; used[categoryOf(record.category).group] += record.amount;
       balances[wallet] -= record.amount;
-    }
+    } else if (record.type === 'adjustment') balances[wallet] += record.delta;
   }
   // Integer arithmetic keeps the total allocation equal to income, including odd rupiah.
   const needs = Math.floor(income / 2);
   const wants = Math.floor(income / 10) * 3 + Math.floor((income % 10) * 3 / 10);
   const allocations = { needs, wants, savings: income - needs - wants };
-  return { income, expense, balance: Object.values(balances).reduce((a, b) => a + b, 0), wallets: WALLETS.map(wallet => ({ ...wallet, balance: balances[wallet.id] })), saved: used.savings, groups: GROUPS.map(group => ({ ...group, allocated: allocations[group.id], used: used[group.id], remaining: allocations[group.id] - used[group.id] })) };
+  const accounts = wallets.map(wallet => ({ ...wallet, balance: balances[wallet.id] }));
+  const walletGroups = WALLET_GROUPS.map(group => ({ ...group, balance: accounts.filter(wallet => wallet.group === group.id).reduce((total, wallet) => total + wallet.balance, 0), accounts: accounts.filter(wallet => wallet.group === group.id) }));
+  return { income, expense, balance: Object.values(balances).reduce((a, b) => a + b, 0), wallets: accounts, walletGroups, saved: used.savings, groups: GROUPS.map(group => ({ ...group, allocated: allocations[group.id], used: used[group.id], remaining: allocations[group.id] - used[group.id] })) };
 }
 
 export const sortTransactions = records => [...records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+
+export function walletFilterName(filter, wallets = WALLETS) {
+  if (filter === 'all') return 'Semua dompet';
+  const group = filter?.startsWith('group:') && WALLET_GROUPS.find(item => item.id === filter.slice(6));
+  return group?.name || walletOf(filter, wallets)?.name || 'Semua dompet';
+}
+
+// Reports use the originating account. A transfer into an account does not create
+// income there, while an admin fee belongs to the account that paid it.
+export function walletFilterMatches(filter, row, wallets = WALLETS) {
+  if (!filter || filter === 'all') return true;
+  if (filter.startsWith('group:')) return walletOf(row.wallet, wallets)?.group === filter.slice(6);
+  return row.wallet === filter;
+}
+
+export const filterWalletRecords = (records, filter = 'all', wallets = WALLETS) => records.filter(row => walletFilterMatches(filter, row, wallets));
+
+export function accountBalance(state, id) {
+  if (!walletOf(id, state.wallets)) throw new Error('Dompet tidak ditemukan.');
+  return summarize(state.transactions, state.openingBalances, state.wallets).wallets.find(wallet => wallet.id === id).balance;
+}
+
+export function adjustWalletBalance(state, id, actual, { date = localDate(), transactionID = globalThis.crypto?.randomUUID?.(), createdAt = Date.now() } = {}) {
+  if (walletOf(id, state.wallets)?.archived !== false) throw new Error('Pilih akun aktif.');
+  if (!Number.isSafeInteger(actual) || actual < -MAX_AMOUNT || actual > MAX_AMOUNT) throw new Error('Saldo sebenarnya harus berupa rupiah bulat antara -Rp1 triliun dan Rp1 triliun.');
+  const delta = actual - accountBalance(state, id);
+  if (!delta) throw new Error('Saldo sudah sesuai. Tidak ada penyesuaian untuk dicatat.');
+  const transaction = validateTransaction({ id: transactionID, type: 'adjustment', amount: Math.abs(delta), delta, wallet: id, date, note: 'Penyesuaian saldo', createdAt }, state.wallets);
+  return normalizeState({ ...state, transactions: [...state.transactions, transaction] });
+}
+
+export function archiveWallet(state, id) {
+  const wallet = walletOf(id, state.wallets);
+  if (!wallet) throw new Error('Dompet tidak ditemukan.');
+  if (wallet.group === 'cash') throw new Error('Dompet Cash tidak dapat diarsipkan.');
+  if (accountBalance(state, id) !== 0) throw new Error('Dompet hanya bisa diarsipkan saat saldonya tepat Rp0.');
+  return normalizeState({ ...state,
+    wallets: state.wallets.map(item => item.id === id ? { ...item, archived: true } : item),
+    schedules: state.schedules.map(rule => [rule.wallet, rule.toWallet].includes(id) ? { ...rule, paused: true } : rule),
+  });
+}
+
+export function restoreWallet(state, id) {
+  if (!walletOf(id, state.wallets)) throw new Error('Dompet tidak ditemukan.');
+  return normalizeState({ ...state, wallets: state.wallets.map(item => item.id === id ? { ...item, archived: false } : item) });
+}
+
+export function migrateLegacyBank(state, allocations, { date = localDate(), createdAt = Date.now() } = {}) {
+  const legacy = walletOf('bank', state.wallets);
+  if (!legacy || legacy.provider !== 'bank' || !['pending', 'skipped'].includes(state.walletMigration.status)) throw new Error('Saldo Bank lama sudah dipetakan.');
+  if (!Array.isArray(allocations) || !allocations.length || allocations.length > 30) throw new Error('Tambahkan satu sampai 30 rekening untuk migrasi.');
+  const rows = allocations.map(item => {
+    const provider = providerOf(item.provider);
+    if (provider?.group !== 'bank') throw new Error('Pilih penyedia bank yang tersedia.');
+    if (!Number.isSafeInteger(item.amount) || Math.abs(item.amount) > MAX_AMOUNT) throw new Error('Nominal alokasi harus berupa rupiah bulat, maksimal Rp1 triliun.');
+    const name = String(item.name || (provider?.custom ? '' : provider?.name) || '').trim();
+    if (!name || name.length > 60) throw new Error('Nama rekening wajib diisi, maksimal 60 karakter.');
+    return { provider, name, amount: item.amount };
+  });
+  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  const oldBalance = accountBalance(state, 'bank');
+  if (!Number.isSafeInteger(total) || total !== oldBalance) throw new Error(`Total alokasi harus sama dengan saldo Bank lama ${oldBalance}.`);
+  if (rows.some(row => row.amount && Math.sign(row.amount) !== Math.sign(oldBalance))) throw new Error('Alokasi harus searah dengan saldo Bank lama.');
+  // Keep historical transaction references on an archived legacy account. New
+  // accounts receive the current balance through neutral adjustment records.
+  // This avoids silently re-labeling years of history when one old balance is
+  // split across several real accounts.
+  const newAccounts = rows.map(row => ({ id: globalThis.crypto?.randomUUID?.(), group: 'bank', provider: row.provider.id, name: row.name }));
+  if (newAccounts.some(wallet => !wallet.id)) throw new Error('Akun baru tidak dapat dibuat. Muat ulang aplikasi lalu coba lagi.');
+  const wallets = state.wallets.map(wallet => wallet.id === 'bank' ? { ...wallet, archived: true } : wallet).concat(newAccounts);
+  const openingBalances = { ...state.openingBalances };
+  for (const wallet of newAccounts) openingBalances[wallet.id] = 0;
+  const transactions = [...state.transactions];
+  const addAdjustment = (wallet, delta) => {
+    let remaining = delta;
+    while (remaining) {
+      const part = Math.sign(remaining) * Math.min(Math.abs(remaining), MAX_AMOUNT);
+      transactions.push({ id: globalThis.crypto?.randomUUID?.(), type: 'adjustment', wallet, delta: part, amount: Math.abs(part), date, createdAt, note: 'Migrasi saldo Bank lama' });
+      remaining -= part;
+    }
+  };
+  addAdjustment('bank', -oldBalance);
+  rows.forEach((row, index) => addAdjustment(newAccounts[index].id, row.amount));
+  const firstID = newAccounts[0].id;
+  const schedules = state.schedules.map(rule => ({
+    ...rule,
+    wallet: rule.wallet === 'bank' ? firstID : rule.wallet,
+    ...(rule.toWallet ? { toWallet: rule.toWallet === 'bank' ? firstID : rule.toWallet } : {}),
+  }));
+  const preferences = state.preferences.wallet === 'bank' ? { ...state.preferences, wallet: firstID } : state.preferences;
+  const lastWallet = state.lastWallet === 'bank' ? firstID : state.lastWallet;
+  return normalizeState({ ...state, wallets, transactions, openingBalances, schedules, preferences, lastWallet, walletMigration: { status: 'done' }, walletReviewNeeded: false });
+}
+
+export function skipLegacyBankMigration(state) {
+  if (state.walletMigration.status !== 'pending') return state;
+  return normalizeState({ ...state, walletReviewNeeded: false, walletMigration: { status: 'skipped' } });
+}
+
+export function addWallet(state, { id, group, provider: providerID, name, openingBalance = 0 }) {
+  const groupInfo = WALLET_GROUPS.find(item => item.id === group);
+  const provider = providerOf(providerID);
+  if (!groupInfo || group === 'cash') throw new Error('Pilih kelompok E-Wallet atau Bank.');
+  if (!Number.isSafeInteger(openingBalance) || openingBalance < 0 || openingBalance > MAX_AMOUNT) throw new Error('Saldo awal harus berupa rupiah bulat, mulai dari 0, maksimal Rp1 triliun.');
+  if (provider?.group !== group) throw new Error('Penyedia tidak sesuai dengan kelompok yang dipilih.');
+  const custom = provider?.custom === true;
+  const title = String(name || (custom ? '' : provider?.name) || '').trim();
+  if (!title || title.length > 60) throw new Error('Nama akun wajib diisi, maksimal 60 karakter.');
+  const accountID = id || globalThis.crypto?.randomUUID?.();
+  if (typeof accountID !== 'string' || !walletID.test(accountID) || walletOf(accountID, state.wallets)) throw new Error('ID dompet tidak valid atau sudah dipakai.');
+  const wallet = { id: accountID, group, provider: provider.id, name: title };
+  return normalizeState({ ...state, wallets: [...state.wallets, wallet], openingBalances: { ...state.openingBalances, [accountID]: openingBalance } });
+}
 
 function comparisonCalendar(month, today) {
   const [year, number] = month.split('-').map(Number);
@@ -289,7 +485,7 @@ export function spendingInsights(records, today = localDate(), groups = summariz
   const dates = new Set(), categories = new Map();
   let total = 0, current = 0, previous = 0;
   for (const row of records) {
-    if (row.date > today || row.date < `${previousMonth}-01` || row.type === 'income') continue;
+    if (row.date > today || row.date < `${previousMonth}-01` || row.type === 'income' || row.type === 'adjustment') continue;
     const category = row.type === 'expense' ? categoryOf(row.category) : null;
     const amount = category ? row.amount : row.fee;
     if (!amount || category?.group === 'savings') continue;
@@ -372,21 +568,22 @@ function trendPeriods(start, end, days) {
   return periods;
 }
 
-export function advancedReport(records, { start, end, wallet = 'all' }) {
+export function advancedReport(records, { start, end, wallet = 'all', wallets = WALLETS }) {
   if (!validDate(start) || !validDate(end) || start > end) throw new Error('Pilih tanggal awal dan akhir yang berurutan.');
-  if (wallet !== 'all' && !walletOf(wallet)) throw new Error('Pilih dompet yang valid.');
+  if (wallet !== 'all' && !walletOf(wallet, wallets) && !wallet.startsWith('group:')) throw new Error('Pilih dompet yang valid.');
+  if (wallet.startsWith('group:') && !WALLET_GROUPS.some(group => group.id === wallet.slice(6))) throw new Error('Pilih kelompok dompet yang valid.');
   const days = dayNumber(end) - dayNumber(start) + 1;
   const previousStart = dayNumber(start) - days;
   const before = previousStart >= dayNumber('1900-01-01') ? dayString(previousStart) : null;
   // Transfers contribute only the fee paid by the originating wallet.
   const current = [], previous = [];
   for (const row of records) {
-    if (row.date > end || (wallet !== 'all' && (row.wallet || 'cash') !== wallet)) continue;
+    if (row.date > end || row.type === 'adjustment' || !walletFilterMatches(wallet, row, wallets)) continue;
     if (row.type === 'transfer' && !row.fee) continue;
     if (row.date >= start) current.push(row);
     else if (before && row.date >= before) previous.push(row);
   }
-  const { income, expense, saved } = summarize(current);
+  const { income, expense, saved } = summarize(current, undefined, wallets);
   const periods = trendPeriods(start, end, days);
   const sorted = sortTransactions(current);
   let index = periods.length - 1;
@@ -402,31 +599,35 @@ export function advancedReport(records, { start, end, wallet = 'all' }) {
     }
   }
   return {
-    start, end, days, wallet, income, expense, net: income - expense, saved,
+    start, end, days, wallet, wallets, income, expense, net: income - expense, saved,
     savingsRate: income ? saved / income * 100 : null,
     dailySpending: Math.round((expense - saved) / days),
-    previous: before ? { start: before, end: dayString(dayNumber(start) - 1), count: previous.length, ...summarize(previous) } : null,
+     previous: before ? { start: before, end: dayString(dayNumber(start) - 1), count: previous.length, ...summarize(previous, undefined, wallets) } : null,
     categories: expenseCategories(current), periods, records: sorted,
   };
 }
 
-export function reportCSV({ periods, wallet }) {
-  const name = walletOf(wallet)?.name || 'Semua dompet';
+export function reportCSV({ periods, wallet, wallets = WALLETS }) {
+  const label = walletFilterName(wallet, wallets).replace(/^([=+@\-'])/, "'$1");
+  const name = /[",;\n\r]/.test(label) ? `"${label.replaceAll('"','""')}"` : label;
   const rows = periods.map(({ start, end, income, expense, saved, count }) =>
     [start, end, name, count, income, expense, income - expense, expense - saved, saved].join(','));
   return ['Mulai,Sampai,Dompet,Catatan,Pemasukan,Pengeluaran,Selisih,Belanja,Tabungan dan investasi', ...rows].join('\r\n');
 }
 
-export function monthlyReport(records, month, today = localDate()) {
+export function monthlyReport(records, month, today = localDate(), { wallet = 'all', wallets = WALLETS } = {}) {
   if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < '1900-01' || month > '9999-12') throw new Error('Pilih bulan dan tahun yang valid.');
+  if (wallet !== 'all' && !walletOf(wallet, wallets) && !wallet.startsWith('group:')) throw new Error('Pilih dompet yang valid.');
+  if (wallet.startsWith('group:') && !WALLET_GROUPS.some(group => group.id === wallet.slice(6))) throw new Error('Pilih kelompok dompet yang valid.');
   const { previousMonth, day } = comparisonCalendar(month, today);
   const current = [], previous = [];
-  for (const record of records) {
+  for (const record of filterWalletRecords(records, wallet, wallets)) {
+    if (record.type === 'adjustment') continue;
     if (record.date.startsWith(`${month}-`)) current.push(record);
     else if (record.date.startsWith(`${previousMonth}-`)) previous.push(record);
   }
-  const totals = summarize(current);
-  const before = summarize(previous);
+  const totals = summarize(current, undefined, wallets);
+  const before = summarize(previous, undefined, wallets);
   // Keep full-month totals intact. Only the elapsed-period chart has a cutoff.
   const running = day !== null;
   const range = (rows, full) => {
@@ -451,13 +652,13 @@ export function monthlyReport(records, month, today = localDate()) {
 export function readBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { throw new Error('File bukan JSON yang valid. Pilih file backup Saku.'); }
-  if (!backup || backup.app !== 'saku' || ![1, 2, 3].includes(backup.version)) throw new Error('File bukan backup Saku versi yang didukung.');
+  if (!backup || backup.app !== 'saku' || ![1, 2, 3, 4].includes(backup.version)) throw new Error('File bukan backup Saku versi yang didukung.');
   const metadata = { version: backup.version, exportedAt: typeof backup.exportedAt === 'string' && Number.isFinite(Date.parse(backup.exportedAt)) ? backup.exportedAt : null };
   if (backup.version === 1) {
     if (!Array.isArray(backup.transactions) || backup.transactions.some(record => !record || !['income', 'expense'].includes(record.type))) throw new Error('Format transaksi backup lama tidak valid.');
     return { ...metadata, state: normalizeState({ transactions: backup.transactions.map(({ wallet, ...record }) => record) }), hasProfile: false };
   }
-  const hasProfile = backup.version === 3 && !!backup.preferences && typeof backup.preferences === 'object' && !Array.isArray(backup.preferences);
+  const hasProfile = [3, 4].includes(backup.version) && !!backup.preferences && typeof backup.preferences === 'object' && !Array.isArray(backup.preferences);
   return { ...metadata, state: normalizeState({ ...backup, backup: undefined, schemaVersion: backup.version, lastBackup: null }), hasProfile };
 }
 

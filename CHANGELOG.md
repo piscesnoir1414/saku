@@ -1,5 +1,15 @@
 # Riwayat versi Saku
 
+## 0.9.0 — 14 Desember 2026 · Multi-Wallet
+
+- Beranda merangkum saldo dalam tiga kartu tetap: Cash, seluruh E-Wallet, dan seluruh Bank. Buka rincian untuk mengelola beberapa akun, termasuk lebih dari satu rekening dari penyedia yang sama.
+- Tambahkan DANA, GoPay, ShopeePay, OVO, LinkAja, BCA, BRI, Mandiri, BNI, BSI, CIMB Niaga, SeaBank, Bank Jago, blu, Superbank, atau penyedia Lainnya. Logo penyedia disimpan bersama aplikasi dan tersedia offline.
+- Saldo dapat disesuaikan dari saldo tercatat ke saldo sebenarnya. Selisih masuk Riwayat sebagai Penyesuaian saldo dan tidak mengubah pemasukan, pengeluaran, atau anggaran 50/30/20.
+- E-Wallet dan rekening Bank bisa diarsipkan saat saldo tepat Rp0. Catatan terkait tetap ada; akun dapat dipulihkan kembali.
+- Data lama menawarkan migrasi saldo Bank terpandu ke satu atau beberapa rekening. Total alokasi harus sama dengan saldo lama. Riwayat tetap berada di akun Bank lama yang diarsipkan pada saldo Rp0; rekening baru menerima alokasi melalui Penyesuaian saldo tanpa mencatat pemasukan atau pengeluaran baru. Jadwal dan dompet utama yang masih memakai Bank lama diarahkan ke rekening pertama; migrasi bisa dilanjutkan nanti lewat Pengaturan.
+- Analisis, Rekap Bulanan, dan Insight mendukung filter seluruh kelompok maupun akun tertentu. Ringkasan keseluruhan tetap tersedia.
+- Penyimpanan dan backup naik ke skema/format versi 4. Backup v1–v3 tetap didukung. CSV memuat akun dinamis dan penyesuaian saldo.
+
 ## 0.8.0 — 13 Desember 2026 · Data & backup
 
 - Pengingat di Beranda setiap tujuh hari jika ada perubahan, aktif secara bawaan. Bisa ditunda hingga besok atau dimatikan di Pengaturan → Data & backup. Konfirmasikan penyimpanan file JSON setelah mengunduhnya.
