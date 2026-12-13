@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.8.0';
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
 export const FREQUENCIES = { daily: 'Harian', weekly: 'Mingguan', monthly: 'Bulanan', yearly: 'Tahunan' };
@@ -202,6 +202,7 @@ export function preferences(input) {
     motion: option('motion', ['system', 'minimal', 'active']), mascot: option('mascot', ['dynamic', 'static', 'off']),
     wallet: walletOf(p.wallet) ? p.wallet : 'last', quick: option('quick', ['expense', 'income', 'last']),
     visibility: option('visibility', ['last', 'hide', 'show']),
+    reminders: p.reminders !== false,
     order: [...order, ...keys.filter(key => !order.includes(key))], hidden: sections(p.hidden),
   };
 }
@@ -232,7 +233,18 @@ export function normalizeState(raw) {
     lastWallet: walletOf(raw.lastWallet) ? raw.lastWallet : 'cash',
     lastType: ['income', 'expense', 'transfer'].includes(raw.lastType) ? raw.lastType : 'expense',
     preferences: preferences(raw.preferences),
+    backup: backupStatus(raw.backup),
     lastBackup: typeof raw.lastBackup === 'string' && Number.isFinite(Date.parse(raw.lastBackup)) ? raw.lastBackup : null,
+  };
+}
+
+function backupStatus(raw = {}) {
+  const count = key => Number.isSafeInteger(raw?.[key]) && raw[key] > 0 ? raw[key] : 0;
+  const stamp = key => typeof raw?.[key] === 'string' && Number.isFinite(Date.parse(raw[key])) ? raw[key] : null;
+  return {
+    revision: count('revision'), changes: count('changes'), added: count('added'),
+    since: stamp('since'), confirmed: stamp('confirmed'), restored: stamp('restored'), pending: stamp('pending'),
+    snoozed: validDate(raw?.snoozed) ? raw.snoozed : '',
   };
 }
 
@@ -440,12 +452,13 @@ export function readBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { throw new Error('File bukan JSON yang valid. Pilih file backup Saku.'); }
   if (!backup || backup.app !== 'saku' || ![1, 2, 3].includes(backup.version)) throw new Error('File bukan backup Saku versi yang didukung.');
+  const metadata = { version: backup.version, exportedAt: typeof backup.exportedAt === 'string' && Number.isFinite(Date.parse(backup.exportedAt)) ? backup.exportedAt : null };
   if (backup.version === 1) {
     if (!Array.isArray(backup.transactions) || backup.transactions.some(record => !record || !['income', 'expense'].includes(record.type))) throw new Error('Format transaksi backup lama tidak valid.');
-    return { state: normalizeState({ transactions: backup.transactions.map(({ wallet, ...record }) => record) }), hasProfile: false };
+    return { ...metadata, state: normalizeState({ transactions: backup.transactions.map(({ wallet, ...record }) => record) }), hasProfile: false };
   }
   const hasProfile = backup.version === 3 && !!backup.preferences && typeof backup.preferences === 'object' && !Array.isArray(backup.preferences);
-  return { state: normalizeState({ ...backup, schemaVersion: backup.version, lastBackup: null }), hasProfile };
+  return { ...metadata, state: normalizeState({ ...backup, backup: undefined, schemaVersion: backup.version, lastBackup: null }), hasProfile };
 }
 
 export function parseBackup(text) {

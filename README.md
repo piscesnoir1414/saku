@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.7.0</a>
+  <a href="CHANGELOG.md">Changelog · v0.8.0</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three. The interface is in Bahasa Indonesia.
@@ -23,7 +23,17 @@ Di HP, tombol **+** berada di tengah navigasi bawah. Ketuk roda gigi di kanan at
 **Contoh isi saldo GoPay:** kamu memindahkan Rp100.000 dari Bank ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo Bank berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
 
 > [!IMPORTANT]
-> **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Untuk memulihkan, pilih **Pilih file backup**. Setelah dikonfirmasi, isi file akan menggantikan catatan di perangkat tersebut.
+> **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Periksa file JSON di folder unduhan atau Files, lalu ketuk **Sudah tersimpan**.
+
+## Data & backup
+
+Di [Data & backup](https://piscesnoir1414.github.io/saku/#data), lihat waktu backup terakhir dan jumlah perubahan. Pengingat muncul di Beranda bila ada perubahan dan sudah tujuh hari sejak backup terakhir atau perubahan pertama. Kamu bisa menundanya sampai besok atau mematikannya.
+
+**Pindah perangkat?** Pilih **Pulihkan backup → Ganti seluruh data** untuk menyertakan saldo awal, transaksi, target, jadwal dan profil. Bandingkan saldo sebelum menyetujui penggantian. Untuk mengambil transaksi saja, pilih **Gabungkan transaksi** atau **Pilih transaksi tertentu**. Kedua pilihan mempertahankan saldo awal, target, jadwal dan profil perangkat. File yang memuat profil juga bisa memulihkan profil dan preferensi saja.
+
+**Excel atau Sheets.** Simpan satu lembar sebagai CSV UTF-8 dengan pemisah koma atau titik koma. Pilih **Impor CSV** dan cocokkan tanggal, jenis, nominal serta dompet. Pemasukan memerlukan sumber, pengeluaran memerlukan kategori, dan transfer memerlukan tujuan. Periksa format angka dan tanggal pada contoh baris. Ekspor transaksi memuat satu baris per transaksi, termasuk transfer dan biaya admin. CSV ringkasan dari Laporan hanya untuk analisis.
+
+**Duplikat.** ID yang sama dengan isi sama dilewati. Tinjau transaksi mirip dan konflik sebelum mengimpor. Saat mencatat manual, Saku mengingatkan jika ada catatan serupa dalam lima menit terakhir. Pilih **Periksa transaksi duplikat** untuk meninjau seluruh riwayat. Centang hanya transaksi yang ingin dihapus dan periksa perubahan saldo sebelum menyetujui.
 
 ## Personalisasi
 

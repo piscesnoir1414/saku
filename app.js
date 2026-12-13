@@ -1,4 +1,6 @@
-import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, readBackup } from './domain.js';
+import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances } from './domain.js';
+import { recentMatch } from './data.js';
+import { setupData } from './data-view.js';
 import { FREQUENCIES, GOAL_COLORS, GOAL_ICONS, advanceSchedule, goalProgress, removeGoal, nextDueDate } from './domain.js';
 import { openDatabase, loadState, updateState } from './storage.js';
 import { advancedReport, reportRange, reportCSV } from './domain.js';
@@ -526,7 +528,7 @@ function render() {
     return `<article class="budget-card ${group.id} ${over ? 'over-budget' : ''}"><div class="budget-top"><span class="budget-icon">${icon(group.icon)}</span><span class="budget-percent">${group.percent}%</span></div><h3>${group.name}</h3><p class="budget-description">${group.description}</p><div class="budget-amount"><strong data-money>${rupiah(Math.abs(group.remaining))}</strong><span>${label}</span></div><div class="progress-track" role="progressbar" aria-label="${group.name} ${savings ? 'disisihkan' : 'terpakai'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div><div class="budget-numbers"><span>${savings ? 'Disisihkan' : 'Terpakai'} <b>${rupiah(group.used)}</b></span><span>Alokasi <b>${rupiah(group.allocated)}</b></span></div></article>`;
   }).join('');
   $('#recent-list').innerHTML = transactionRows(sortTransactions(state.transactions).slice(0, 5));
-  $('#backup-status').textContent = state.lastBackup ? `Backup diunduh: ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(state.lastBackup))}. Pastikan file tersimpan di tempat aman.` : 'Belum pernah membuat backup di perangkat ini.';
+  dataView.render(state, masked);
   renderHistory();
   if (!$('#view-rekap').hidden) renderActiveReport();
   scheduleMoneyFit();
@@ -541,7 +543,7 @@ function changeView(view) {
   if (!['ringkasan', 'riwayat', 'rekap', 'laporan', 'rencana', 'pengaturan', 'data'].includes(view)) view = 'ringkasan';
   const report = view === 'rekap' || view === 'laporan';
   $$('.view').forEach(element => { element.hidden = element.id !== `view-${report ? 'rekap' : view}`; });
-  $('.topbar .eye').hidden = ['ringkasan','data','pengaturan'].includes(view);
+  $('.topbar .eye').hidden = ['ringkasan','pengaturan'].includes(view);
   $$('[data-view]').forEach(element => {
     const active = element.dataset.view === (report ? 'laporan' : view === 'data' ? 'pengaturan' : view);
     element.classList.toggle('active', active);
@@ -769,7 +771,8 @@ function openForm(type, record = null, mode = 'transaction') {
   $(schedule ? '#schedule-name' : '#amount').focus();
 }
 
-function confirmAction(title, message, label = 'Lanjutkan') {
+function confirmAction(title, message, label = 'Lanjutkan', cancel = 'Batal') {
+  $('#confirm-cancel').textContent = cancel;
   $('#confirm-title').textContent = title;
   $('#confirm-message').textContent = message;
   $('#confirm-ok').textContent = label;
@@ -827,6 +830,10 @@ $('#transaction-form').addEventListener('submit', async event => {
     const goalId = !$('#target-goal').disabled && $('#target-goal').value || undefined;
     const record = validateTransaction({ id: editingId || crypto.randomUUID(), type: formType, amount: Number($('#amount').value.replace(/\./g, '')), wallet: $('#wallet').value, toWallet: $('#to-wallet').value, fee: Number($('#transfer-fee').value.replace(/\./g, '')), date: $('#date').value, source: $('#source').value, category: $('#category').value, note: $('#note').value, createdAt: original?.createdAt ?? Date.now(), goalId });
     const rule = activeRule, mode = formMode;
+    if (mode === 'transaction' && !editingId) {
+      const similar = recentMatch((await loadState()).transactions, record);
+      if (similar && !await confirmAction('Transaksi serupa baru dicatat', `${dateLabel(similar.date)} · ${walletOf(similar.wallet).name} · ${rupiah(similar.amount)}. ${similar.note || similar.source || categoryOf(similar.category)?.name || 'Pindah uang'} — dalam 5 menit terakhir. Simpan transaksi ini juga?`, 'Tetap simpan', 'Periksa kembali')) return;
+    }
     const frequency = $('#schedule-frequency').value;
     const name = $('#schedule-name').value;
     const wasComplete = goalId && goalProgress(state).some(g => g.id === goalId && !g.remaining);
@@ -899,36 +906,8 @@ function downloadFile(blob, filename) {
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
-$('#export-button').onclick = async () => {
-  const button = $('#export-button');
-  button.disabled = true;
-  try {
-    if (!ready) throw new Error('Penyimpanan belum siap.');
-    const latest = await loadState();
-    const exportedAt = new Date().toISOString();
-    const blob = new Blob([JSON.stringify({ ...latest, app: 'saku', version: 3, appVersion: APP_VERSION, exportedAt })], { type: 'application/json' });
-    downloadFile(blob, `saku-backup-${localDate()}-${Date.now()}.json`);
-    await commit(current => ({ ...current, lastBackup: exportedAt }));
-    toast('Backup diunduh. Simpan file di Files atau iCloud Drive.');
-  } catch (error) { toast(error.message); }
-  finally { button.disabled = false; }
-};
-$('#import-button').onclick = () => { if (ready) $('#import-file').click(); else toast('Penyimpanan belum siap.'); };
-$('#import-file').addEventListener('change', async event => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  try {
-    if (file.size > 25 * 1024 * 1024) throw new Error('File terlalu besar. Maksimal 25 MB.');
-    const { state: restored, hasProfile } = readBackup(await file.text());
-    if (await confirmAction('Pulihkan data backup?', `Seluruh catatan, saldo awal, target dan jadwal saat ini akan diganti.${hasProfile ? ' Profil dan preferensi juga akan dipulihkan.' : ' Profil dan preferensi saat ini dipertahankan.'} File berisi ${restored.transactions.length} transaksi, ${restored.goals.length} target dan ${restored.schedules.length} jadwal.${restored.walletReviewNeeded ? ' Catatan lama sementara masuk Cash; periksa pilihan dompet setelah pemulihan.' : ''} Simpan backup data saat ini terlebih dahulu jika masih diperlukan.`, 'Ganti & pulihkan')) {
-      await commit(latest => ({ ...restored, preferences: hasProfile ? restored.preferences : latest.preferences, lastBackup: null }));
-      applyVisibility();
-      render();
-      toast(`${restored.transactions.length} catatan beserta data dompet berhasil dipulihkan.`);
-    }
-  } catch (error) { toast(error.message); }
-});
+const dataView = setupData({ getState: () => state, ready: () => ready, commit, toast, confirmAction, downloadFile,
+  escapeHTML, rupiah, dateLabel, afterProfile: () => { applyVisibility(); render(); } });
 
 async function refresh() {
   if (!ready) return;

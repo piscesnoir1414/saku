@@ -60,6 +60,7 @@
             <button data-add="transfer"><span data-icon="transfer"></span>Pindah uang</button>
           </div>
         </div>
+        <aside id="backup-reminder" hidden><span data-icon="download"></span><div><b>Waktunya backup data</b><p id="reminder-note"></p><div class="data-actions"><button class="text-button" id="snooze">Ingatkan besok</button><button class="button button-primary" id="backup-now">Unduh backup</button></div></div></aside>
         <div id="home-sections">
         <section class="insight-card" data-home="insight" aria-labelledby="insight-heading" aria-roledescription="karusel">
           <div class="insight-head"><h2 id="insight-heading"><span data-icon="sparkles"></span>Saku Insight</h2><span id="insight-count"></span></div>
@@ -218,10 +219,29 @@
       </section>
       <section id="view-data" class="view" hidden>
         <button class="text-button settings-back" data-go="pengaturan">‹ Pengaturan</button>
-        <div class="page-heading"><div><h1>Data & backup<span class="accent">.</span></h1><p class="muted">Backup mencakup catatan, profil, foto avatar, dan preferensi di perangkat ini.</p></div></div>
+        <div class="page-heading"><div><h1>Data & backup<span class="accent">.</span></h1><p class="muted">Kelola salinan data dan transaksi di perangkat ini.</p></div></div>
+        <section class="backup-hero">
+          <div><span class="backup-chip" id="backup-chip"></span><h2 id="backup-status"></h2><p id="backup-detail"></p><p id="last-restore"></p></div>
+          <button class="button" id="export-button"><span data-icon="download"></span>Unduh backup</button>
+        </section>
+        <div class="setting-columns data-tools">
+          <section><h2>Backup lengkap</h2><div class="setting-list">
+            <button id="import-button"><span data-icon="upload"></span><span>Pulihkan backup<small>Tinjau file JSON dan pilih data</small></span></button>
+            <label class="reminder-toggle"><span data-icon="calendar"></span><span>Pengingat backup<small>Setiap 7 hari jika ada perubahan</small></span><input type="checkbox" role="switch" id="reminders" checked></label>
+          </div><p class="data-info">JSON menyertakan nominal asli, saldo awal, rencana, profil, foto dan preferensi. Simpan file di tempat aman.</p></section>
+          <section><h2>Transaksi CSV</h2><div class="setting-list">
+            <button id="csv-export"><span data-icon="download"></span><span>Ekspor transaksi<small id="csv-info">Pilih periode, dompet, dan kategori</small></span></button>
+            <button id="csv-import"><span data-icon="upload"></span><span>Impor CSV<small>Cocokkan kolom dari Excel atau Sheets</small></span></button>
+            <button id="csv-template"><span data-icon="folder"></span><span>Unduh templat CSV</span></button>
+          </div></section>
+          <section><h2>Pengelolaan data</h2><div class="setting-list">
+            <button id="scan-dupes"><span data-icon="search"></span><span>Periksa transaksi duplikat<small>Pindai seluruh riwayat</small></span></button>
+            <button id="data-stats"><span data-icon="info"></span><span>Informasi penyimpanan<small id="data-count"></small></span></button>
+          </div></section>
+        </div>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+        <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
         <div class="data-grid">
-          <article class="settings-card"><span class="settings-icon" data-icon="download"></span><h2>Backup data</h2><p>Simpan seluruh transaksi sebagai file. Lakukan secara berkala dan sebelum berganti perangkat atau menghapus data Safari.</p><p class="small muted" id="backup-status">Belum pernah membuat backup di perangkat ini.</p><button class="button button-primary" id="export-button">Unduh backup</button></article>
-          <article class="settings-card"><span class="settings-icon" data-icon="upload"></span><h2>Pulihkan backup</h2><p>Pilih file backup Saku untuk mengembalikan catatanmu. Data saat ini akan diganti setelah kamu mengonfirmasi.</p><button class="button button-secondary" id="import-button">Pilih file backup</button><input id="import-file" type="file" accept=".json,application/json" hidden></article>
           <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
           <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Dompet menunjukkan tempat uang tersimpan. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total dompet, tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini. Jangan isi lagi uang yang sudah dicatat sebagai pemasukan “Saldo awal”.</p><p>Pindah uang mencatat top up GoPay atau tarik tunai tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari dompet asal dan masuk pengeluaran kebutuhan pokok.</p><p>Memindahkan tabungan ke rekening Bank milikmu cukup dicatat sebagai Pindah uang. Pengeluaran tabungan / investasi dipakai saat uang keluar dari tiga dompet yang dilacak, misalnya untuk membeli emas. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
           <article class="settings-card wide" id="about-saku"><h2>Tentang Saku <span data-app-version></span></h2><p>Ketuk ikon mata untuk menyamarkan nominal di Beranda, Riwayat, Laporan, dan Rencana. Nilai asli tetap ada di formulir dan file backup.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Backup versi 3 menyertakan target dan jadwal. Backup versi 1 dan 2 tetap bisa dipulihkan.</p></article>
@@ -237,6 +257,12 @@
     <button data-view="rencana"><span data-icon="target"></span><span>Rencana</span></button>
   </nav>
 
+  <dialog class="transaction-dialog" id="data-dialog" aria-labelledby="data-title">
+    <div class="dialog-heading"><h2 id="data-title"></h2><button class="icon-button" id="data-close" data-icon="close" aria-label="Tutup" autofocus></button></div>
+    <div id="data-content"></div>
+    <p class="form-error" role="alert" id="data-error"></p>
+    <button class="button button-primary full-width" id="data-apply"></button>
+  </dialog>
   <dialog class="transaction-dialog" id="settings-dialog" aria-labelledby="settings-title">
     <form id="settings-form">
       <div class="dialog-heading"><h2 id="settings-title"></h2><button class="icon-button" type="button" id="close-settings" data-icon="close" aria-label="Tutup" autofocus></button></div>

@@ -1,5 +1,13 @@
 # Riwayat versi Saku
 
+## 0.8.0 — 13 Desember 2026 · Data & backup
+
+- Pengingat di Beranda setiap tujuh hari jika ada perubahan, aktif secara bawaan. Bisa ditunda hingga besok atau dimatikan di Pengaturan → Data & backup. Konfirmasikan penyimpanan file JSON setelah mengunduhnya.
+- Pratinjau JSON membandingkan data perangkat, isi file dan hasil pemulihan. Gabungkan transaksi, pilih sebagian, ganti seluruh data atau pulihkan profil saja. Saku menerima backup versi 1–3.
+- Ekspor transaksi dengan filter, unduh templat, atau impor CSV dari Excel dan Sheets. Cocokkan kolom dan periksa baris bermasalah sebelum menyimpan.
+- Pemeriksaan duplikat saat impor, peringatan transaksi manual serupa dalam lima menit, dan pemindaian riwayat dengan penghapusan pilihan setelah konfirmasi.
+- Lihat perkiraan ukuran data lokal. Jika data berubah selama pratinjau, Saku meminta pratinjau baru sebelum menyimpan.
+
 ## 0.7.0 — 13 Desember 2026 · Personalisasi
 
 - Ketuk avatar di Beranda untuk mengganti nama panggilan, memilih satu dari empat maskot, memakai inisial, atau memilih foto. Sapaan selalu aktif dan mengikuti jam perangkat.
