@@ -1,4 +1,4 @@
-import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
+import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
 import { openDatabase, loadState, saveState } from './storage.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -123,6 +123,109 @@ function renderHistory() {
 
 const monthLabel = month => dateLabel(`${month}-01`, { month: 'long', year: 'numeric' });
 const percentage = value => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(value);
+
+const insightCard = $('.insight-card');
+const insightDialog = $('#insight-dialog');
+let slides = [], slideIndex = 0;
+const statusLabels = {
+  safe: 'Aman', watch: 'Perlu diperhatikan', low: 'Hampir habis', spent: 'Habis', over: 'Melebihi anggaran',
+  unallocated: 'Belum ada alokasi', saving: 'Progres tabungan', achieved: 'Alokasi tercapai',
+};
+
+function budgetInsight({ id, name, allocated, remaining, used, usage, status }) {
+  const savings = id === 'savings';
+  const share = usage === null ? '' : usage > 0 && usage < .1 ? 'kurang dari 0,1%' : `${percentage(Math.floor(usage * 10 + 1e-10) / 10)}%`;
+  const tone = savings ? 'good' : ['over', 'spent'].includes(status) ? 'alert' : ['low', 'watch'].includes(status) ? 'warn' : 'calm';
+  let text;
+  if (!allocated) text = `${savings ? 'Disisihkan' : 'Terpakai'} ${rupiah(used)}. Alokasi mengikuti pemasukan yang tercatat.`;
+  else if (savings) text = `Kamu sudah menyisihkan ${rupiah(used)} (${share} dari alokasi ${rupiah(allocated)}).`;
+  else if (remaining < 0) text = `Terpakai ${rupiah(used)} dari ${rupiah(allocated)}, lebih ${rupiah(-remaining)}.`;
+  else if (!remaining) text = `Seluruh alokasi ${rupiah(allocated)} sudah terpakai.`;
+  else text = `Terpakai ${share} dari ${rupiah(allocated)}. Tersisa ${rupiah(remaining)}.`;
+  const title = savings && allocated ? (remaining <= 0 ? 'Alokasi tabungan tercapai!' : 'Progres tabungan & investasi') : `${name} · ${statusLabels[status]}`;
+  return { title, text, tone };
+}
+
+function renderInsights(summary) {
+  const data = spendingInsights(state.transactions, localDate(), summary.groups);
+  const { day, current, previous, previousMonth, month, change } = data.period;
+  const range = day === 1 ? 'tanggal 1' : `tanggal 1–${day}`;
+  const trend = change === null ? 'Belum cukup data pembanding' : !change ? 'Belanja tetap sama'
+    : `Belanja ${change > 0 ? 'naik' : 'turun'} ${Math.abs(change) < .05 ? 'kurang dari 0,1' : percentage(Math.abs(change))}%`;
+  const forecast = data.forecast === null ? (data.spendingDays < 7
+    ? `Estimasi muncul setelah ada belanja di 7 tanggal berbeda bulan ini (${data.spendingDays}/7).` : 'Estimasi di luar batas perhitungan.')
+    : `Perkiraan akhir bulan ${rupiah(data.forecast)} jika pola ini berlanjut.`;
+  const cards = {
+    start: { title: 'Yuk, catat belanja pertamamu bulan ini', text: 'Setelah ada pengeluaran, kamu bisa melihat rata-rata harian dan kategori terbesarmu.' },
+    trend: { title: trend, tone: change >= 20 ? 'warn' : change < 0 ? 'good' : 'calm',
+      text: change === null ? `Perlu belanja pada ${range} di kedua bulan untuk menghitung perubahan.`
+        : `Pada ${range}, kamu membelanjakan ${rupiah(current)} bulan ini dan ${rupiah(previous)} bulan lalu.` },
+    category: { title: 'Kategori belanja terbesar', text: data.total
+      ? `${data.leaders.length > 1 ? `${data.leaders.length} kategori sama besar, masing-masing` : data.leaders[0] + ' ·'} ${rupiah(data.largest)} (${percentage(data.largest / data.total * 100)}%) bulan ini.`
+      : 'Belum ada belanja bulan ini.' },
+    daily: { title: 'Rata-rata belanja harian', text: `${rupiah(data.average)} per hari. ${forecast}` },
+  };
+  for (const group of data.budgets) cards[group.id] = budgetInsight(group);
+  const last = slides[slideIndex], first = slides[0];
+  slides = data.highlights.map(id => ({ id, ...cards[id] }));
+  $('#insight-nav').hidden = slides.length < 2;
+  $('#insight-dots').innerHTML = slides.map((_, i) => `<button aria-label="Insight ${i + 1} dari ${slides.length}"></button>`).join('');
+  const priorityChanged = first?.id !== slides[0].id || first?.title !== slides[0].title;
+  showInsight(priorityChanged ? 0 : Math.max(0, slides.findIndex(s => s.id === last?.id)));
+
+  const row = ({ title, text, tone = 'calm' }) => `<section data-tone="${tone}"><h3>${escapeHTML(title)}</h3><p>${escapeHTML(text)}</p></section>`;
+  $('#insight-date').textContent = `HINGGA ${dateLabel(data.today).toUpperCase()}`;
+  $('#insight-detail').innerHTML = `
+    <h3>Belanja · ${monthLabel(month)}</h3>
+    <strong data-money-single>${rupiah(data.total)}</strong>
+    <p>Kebutuhan, keinginan, dan biaya admin hingga hari ini. Berbeda dari Rekap, belanja di sini tidak mencakup tabungan atau investasi.</p>
+    ${row(cards.daily)}
+    ${row({ ...cards.category, text: cards.category.text + (data.leaders.length > 1 ? ` ${data.leaders.join(' · ')}.` : '') })}
+    ${row({ ...cards.trend, text: `${range[0].toUpperCase() + range.slice(1)} · ${monthLabel(previousMonth)}: ${rupiah(previous)} · ${monthLabel(month)}: ${rupiah(current)}.${change === null ? ' ' + cards.trend.text : ''}` })}
+    <h3>Anggaran kumulatif · 50/30/20</h3>
+    <p>Seluruh catatan, tanpa reset bulanan.</p>
+    ${data.budgets.map(group => row(cards[group.id])).join('')}
+    <details><summary>Cara Saku menghitung</summary><p>Rata-rata memakai semua hari yang sudah berjalan, termasuk hari tanpa belanja. Estimasi memakai rata-rata sebelum pembulatan × jumlah hari dalam bulan ini. Perbandingan memakai jumlah hari yang sama di kedua bulan.</p><p>Kebutuhan dan keinginan: aman di bawah 70%, perlu diperhatikan mulai 70%, hampir habis mulai 85%, habis pada 100%. Tabungan diukur sebagai pencapaian. Saldo awal dan nominal pindah uang tidak menambah alokasi.</p></details>`;
+}
+
+function showInsight(index) {
+  slideIndex = (index + slides.length) % slides.length;
+  const { title, text, tone = 'calm' } = slides[slideIndex];
+  insightCard.dataset.tone = tone;
+  $('#insight-title').textContent = title;
+  $('#insight-text').textContent = text;
+  $('#insight-count').textContent = slides.length > 1 ? `${slideIndex + 1} / ${slides.length}` : '';
+  $('#insight-mouth').setAttribute('d', { good: 'M26 43q6 10 12 0', calm: 'M27 44q5 5 10 0', warn: 'M28 45h8', alert: 'M27 47q5-6 10 0' }[tone]);
+  $$('#insight-dots button').forEach((button, i) => {
+    button.setAttribute('aria-pressed', String(i === slideIndex));
+    button.onclick = () => showInsight(i);
+  });
+}
+$('#insight-nav > button:first-child').onclick = () => showInsight(slideIndex - 1);
+$('#insight-nav > button:last-child').onclick = () => showInsight(slideIndex + 1);
+insightCard.onkeydown = event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    showInsight(slideIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+};
+let swipeStart;
+insightCard.addEventListener('touchstart', event => {
+  swipeStart = event.touches.length === 1 ? event.touches[0] : null;
+}, { passive: true });
+insightCard.addEventListener('touchend', event => {
+  if (!swipeStart) return;
+  const end = event.changedTouches[0];
+  const dx = end.clientX - swipeStart.clientX, dy = end.clientY - swipeStart.clientY;
+  swipeStart = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) showInsight(slideIndex + (dx < 0 ? 1 : -1));
+}, { passive: true });
+$('#open-insight').onclick = () => {
+  insightDialog.showModal();
+  insightDialog.scrollTop = 0;
+  scheduleMoneyFit();
+};
+$('#close-insight').onclick = () => insightDialog.close();
 
 function drawPeriod({ month, previousMonth, period: {day, current, previous} }) {
   const limit = Math.max(current.expense, previous.expense, 1);
@@ -269,6 +372,7 @@ document.fonts?.ready.then(scheduleMoneyFit);
 function render() {
   $('#today-label').textContent = dateLabel(localDate(), {weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const summary = summarize(state.transactions, state.openingBalances);
+  renderInsights(summary);
   $('#wallet-grid').innerHTML = summary.wallets.map(wallet => `<article class="wallet-card ${wallet.id}"><span class="wallet-icon">${icon(wallet.icon)}</span><h3>${wallet.name}</h3><strong data-money class="${wallet.balance < 0 ? 'negative' : ''}">${rupiah(wallet.balance)}</strong></article>`).join('');
   $('#wallet-review').hidden = !state.walletReviewNeeded;
   $('#wallet-warning').hidden = !summary.wallets.some(wallet => wallet.balance < 0);
@@ -277,9 +381,11 @@ function render() {
   $('#expense-total').textContent = rupiah(summary.expense);
   $('#expense-footnote').textContent = summary.saved ? `Tabungan tercatat: ${rupiah(summary.saved)}` : 'Termasuk uang yang disisihkan';
   $('#budget-grid').innerHTML = summary.groups.map(group => {
-    const over = group.remaining < 0;
+    const savings = group.id === 'savings';
+    const over = !savings && group.remaining < 0;
+    const label = savings ? (group.remaining < 0 ? 'di atas alokasi' : group.remaining === 0 && group.used ? 'sisa target' : 'sisa alokasi') : over ? 'melewati anggaran' : 'sisa anggaran';
     const progress = group.allocated ? Math.min(100, Math.round(group.used / group.allocated * 100)) : group.used ? 100 : 0;
-    return `<article class="budget-card ${group.id} ${over ? 'over-budget' : ''}"><div class="budget-top"><span class="budget-icon">${icon(group.icon)}</span><span class="budget-percent">${group.percent}%</span></div><h3>${group.name}</h3><p class="budget-description">${group.description}</p><div class="budget-amount"><strong data-money>${rupiah(Math.abs(group.remaining))}</strong><span>${over ? 'melewati anggaran' : 'sisa anggaran'}</span></div><div class="progress-track" role="progressbar" aria-label="${group.name} terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div><div class="budget-numbers"><span>${group.id === 'savings' ? 'Disisihkan' : 'Terpakai'} <b>${rupiah(group.used)}</b></span><span>Alokasi <b>${rupiah(group.allocated)}</b></span></div></article>`;
+    return `<article class="budget-card ${group.id} ${over ? 'over-budget' : ''}"><div class="budget-top"><span class="budget-icon">${icon(group.icon)}</span><span class="budget-percent">${group.percent}%</span></div><h3>${group.name}</h3><p class="budget-description">${group.description}</p><div class="budget-amount"><strong data-money>${rupiah(Math.abs(group.remaining))}</strong><span>${label}</span></div><div class="progress-track" role="progressbar" aria-label="${group.name} ${savings ? 'disisihkan' : 'terpakai'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div><div class="budget-numbers"><span>${savings ? 'Disisihkan' : 'Terpakai'} <b>${rupiah(group.used)}</b></span><span>Alokasi <b>${rupiah(group.allocated)}</b></span></div></article>`;
   }).join('');
   $('#recent-list').innerHTML = transactionRows(sortTransactions(state.transactions).slice(0, 5));
   $('#backup-status').textContent = state.lastBackup ? `Backup diunduh: ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(state.lastBackup))}. Pastikan file tersimpan di tempat aman.` : 'Belum pernah membuat backup di perangkat ini.';
@@ -477,7 +583,15 @@ async function refresh() {
   try { state = await loadState(); render(); } catch (error) { toast(error.message); }
 }
 if (channel) channel.onmessage = refresh;
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+let dayTimer;
+function scheduleDayChange() {
+  clearTimeout(dayTimer);
+  const next = new Date();
+  next.setHours(24, 0, 0, 100);
+  dayTimer = setTimeout(() => { render(); scheduleDayChange(); }, Math.max(100, next - Date.now()));
+}
+scheduleDayChange();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); scheduleDayChange(); } });
 window.addEventListener('hashchange', () => changeView(location.hash.slice(1)));
 const connection = () => { $('#connection-label').textContent = navigator.onLine ? 'Tersimpan lokal' : 'Mode offline'; };
 window.addEventListener('online', connection);

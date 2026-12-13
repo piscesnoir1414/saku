@@ -53,6 +53,24 @@
             <button data-add="transfer"><span data-icon="transfer"></span>Pindah uang</button>
           </div>
         </div>
+        <section class="insight-card" aria-labelledby="insight-heading" aria-roledescription="karusel">
+          <div class="insight-head"><h2 id="insight-heading"><span data-icon="sparkles"></span>Saku Insight</h2><span id="insight-count"></span></div>
+          <div class="insight-slide" aria-live="polite" aria-atomic="true">
+            <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="31" fill="currentColor" opacity=".1"/>
+              <g transform="rotate(8 32 32)"><path fill="#174b40" d="M9 24Q32 13 55 24L50 40H14Z"/>
+              <circle cx="33" cy="20" r="11" fill="#f4b54b"/><circle cx="33" cy="20" r="8" stroke="#ffe9a6" stroke-width="1.5"/>
+              <path fill="#91d6b5" d="M9 24Q32 35 55 24V41C55 60 9 60 9 41Z"/>
+              <path stroke="#48856c" stroke-dasharray="2 2" d="M12 29Q32 38 52 29V41C52 56 12 56 12 41Z"/>
+              <path stroke="#174b40" stroke-width="2.4" stroke-linecap="round" d="M23 38v2m18-2v2"/><path id="insight-mouth" stroke="#174b40" stroke-width="2" stroke-linecap="round"/></g>
+            </svg>
+            <div><h3 id="insight-title"></h3><p id="insight-text"></p></div>
+          </div>
+          <div class="insight-controls">
+            <div id="insight-nav"><button aria-label="Insight sebelumnya" data-icon="chevron-left"></button><span id="insight-dots"></span><button aria-label="Insight berikutnya" data-icon="chevron-right"></button></div>
+            <button class="text-button" id="open-insight" aria-haspopup="dialog">Lihat detail <span data-icon="chevron-right"></span></button>
+          </div>
+        </section>
         <section class="wallet-panel" aria-labelledby="wallet-heading">
           <div class="section-heading"><h2 id="wallet-heading">Dompet saya</h2><button class="text-button" id="opening-button">Atur saldo awal</button></div>
           <div id="wallet-grid" class="wallet-grid" data-money-group data-money-min="14"></div>
@@ -118,6 +136,10 @@
   </div>
   <nav class="mobile-nav" aria-label="Navigasi seluler"><button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Ringkasan</span></button><button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button><button class="quick-add" data-add="expense" aria-label="Catat transaksi"><span data-icon="plus"></span></button><button data-view="rekap"><span data-icon="calendar"></span><span>Rekap</span></button><button data-view="data"><span data-icon="folder"></span><span>Data</span></button></nav>
 
+  <dialog id="insight-dialog" class="transaction-dialog" aria-labelledby="insight-detail-title">
+    <div class="dialog-heading"><div><p class="eyebrow" id="insight-date"></p><h2 id="insight-detail-title">Saku Insight</h2></div><button class="icon-button" id="close-insight" aria-label="Tutup analisis" data-icon="close" autofocus></button></div>
+    <div id="insight-detail"></div>
+  </dialog>
   <dialog id="transaction-dialog" class="transaction-dialog"><form id="transaction-form">
     <div class="dialog-heading"><div><p class="eyebrow">SATU CATATAN BARU</p><h2 id="form-title">Catat transaksi</h2></div><button type="button" class="icon-button" id="close-form" aria-label="Tutup"><span data-icon="close"></span></button></div>
     <div class="type-tabs" role="group" aria-label="Jenis transaksi"><button type="button" data-type="income">Pemasukan</button><button type="button" data-type="expense" class="selected">Pengeluaran</button><button type="button" data-type="transfer">Pindah uang</button></div>

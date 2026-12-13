@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.2.0</a>
+  <a href="CHANGELOG.md">Changelog · v0.3.0</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three.
@@ -22,6 +22,14 @@ The interface is in Bahasa Indonesia. Saku works offline after setup and saves y
 
 > [!IMPORTANT]
 > **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Untuk memulihkan, pilih **Pilih file backup**. Setelah dikonfirmasi, isi file akan menggantikan catatan di perangkat tersebut.
+
+## Saku Insight
+
+Di **Ringkasan**, geser kartu Saku Insight untuk membaca hingga tiga pesan. Ketuk **Lihat detail** untuk melihat rata-rata harian, kategori belanja terbesar, perbandingan dengan bulan lalu, dan progres anggaran.
+
+Saku calculates these insights on your device. Daily spending includes needs, wants, and transfer fees. Savings and investments count toward your savings goal. Monthly reports still show all recorded expenses.
+
+The forecast appears after you record spending on seven different dates this month. It uses all elapsed calendar days, including days without spending. The comparison uses the same date range in both months and requires spending in each period.
 
 ## How the budget works
 

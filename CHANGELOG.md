@@ -1,5 +1,12 @@
 # Riwayat versi Saku
 
+## 0.3.0 — 13 Desember 2026
+
+- Saku Insight menampilkan hingga tiga pesan prioritas di Ringkasan. Geser kartu atau gunakan panah, lalu pilih **Lihat detail** untuk membuka seluruh analisis.
+- Belanja harian mencakup kebutuhan, keinginan, dan biaya admin. Analisis menampilkan kategori terbesar, rata-rata per hari, dan perbandingan tanggal setara dengan bulan lalu. Estimasi akhir bulan muncul setelah ada belanja di tujuh tanggal berbeda bulan ini.
+- Peringatan anggaran kumulatif dimulai pada 70% dan meningkat pada 85%, 100%, serta saat anggaran terlampaui. Tabungan dan investasi dihitung sebagai pencapaian.
+- Perhitungan berlangsung di perangkat, mengikuti penyamaran nominal dan tema perangkat, serta bisa digunakan offline. Format backup tetap versi 2.
+
 ## 0.2.0 — 13 Desember 2026
 
 - Ringkasan baru dengan ilustrasi Saku, saldo dan arus uang dalam satu kartu, serta akses cepat untuk pemasukan, pengeluaran, dan pindah uang.

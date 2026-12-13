@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 export const WALLETS = [
   { id: 'cash', name: 'Cash', icon: 'wallet' },
   { id: 'gopay', name: 'GoPay', icon: 'phone' },
@@ -135,10 +135,66 @@ export function summarize(records, openingBalances = { cash: 0, gopay: 0, bank: 
 
 export const sortTransactions = records => [...records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt || b.id.localeCompare(a.id));
 
-export function monthlyReport(records, month, today = localDate()) {
-  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < '1900-01' || month > '9999-12') throw new Error('Pilih bulan dan tahun yang valid.');
+function comparisonCalendar(month, today) {
   const [year, number] = month.split('-').map(Number);
   const previousMonth = number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`;
+  const elapsed = Number(today.slice(8));
+  const day = month === today.slice(0, 7) ? Math.min(elapsed, new Date(year, number - 1, 0).getDate()) : null;
+  return { previousMonth, day, elapsed, days: new Date(year, number, 0).getDate() };
+}
+
+export function spendingInsights(records, today = localDate(), groups = summarize(records).groups) {
+  const month = today.slice(0, 7);
+  const { previousMonth, day, elapsed, days } = comparisonCalendar(month, today);
+  const dates = new Set(), categories = new Map();
+  let total = 0, current = 0, previous = 0;
+  for (const row of records) {
+    if (row.date > today || row.date < `${previousMonth}-01` || row.type === 'income') continue;
+    const category = row.type === 'expense' ? categoryOf(row.category) : null;
+    const amount = category ? row.amount : row.fee;
+    if (!amount || category?.group === 'savings') continue;
+    const inRange = Number(row.date.slice(8)) <= day;
+    if (row.date.startsWith(previousMonth)) {
+      if (inRange) previous += amount;
+      continue;
+    }
+    if (inRange) current += amount;
+    total += amount;
+    dates.add(row.date);
+    const name = category?.name ?? 'Biaya admin';
+    categories.set(name, (categories.get(name) || 0) + amount);
+  }
+  const largest = Math.max(0, ...categories.values());
+  const leaders = [...categories].filter(([, amount]) => amount === largest).map(([name]) => name);
+  const change = current && previous ? (current - previous) / previous * 100 : null;
+  const forecast = Math.round(total / elapsed * days);
+  const budgets = groups.map(group => {
+    const { allocated, used, remaining, id } = group;
+    const usage = allocated ? used / allocated * 100 : null;
+    const status = !allocated ? 'unallocated' : id === 'savings' ? (remaining <= 0 ? 'achieved' : 'saving')
+      : remaining < 0 ? 'over' : remaining === 0 ? 'spent' : usage >= 85 ? 'low' : usage >= 70 ? 'watch' : 'safe';
+    return { ...group, usage, status };
+  });
+  const highlights = [];
+  for (const status of ['over', 'spent', 'low', 'watch']) {
+    for (const group of budgets) if (group.status === status) highlights.push(group.id);
+  }
+  if (change >= 20) highlights.push('trend');
+  if (budgets.some(group => group.id === 'savings' && group.used)) highlights.push('savings');
+  if (change !== null && change < 20) highlights.push('trend');
+  if (total) highlights.push('category', 'daily');
+  if (!highlights.length) highlights.push('start');
+  return {
+    today, total, average: Math.round(total / elapsed), spendingDays: dates.size,
+    forecast: dates.size >= 7 && Number.isSafeInteger(forecast) ? forecast : null,
+    period: { month, previousMonth, day, current, previous, change },
+    leaders, largest, budgets, highlights: highlights.slice(0, 3),
+  };
+}
+
+export function monthlyReport(records, month, today = localDate()) {
+  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < '1900-01' || month > '9999-12') throw new Error('Pilih bulan dan tahun yang valid.');
+  const { previousMonth, day } = comparisonCalendar(month, today);
   const current = [], previous = [];
   for (const record of records) {
     if (record.date.startsWith(`${month}-`)) current.push(record);
@@ -147,8 +203,7 @@ export function monthlyReport(records, month, today = localDate()) {
   const totals = summarize(current);
   const before = summarize(previous);
   // Keep full-month totals intact. Only the elapsed-period chart has a cutoff.
-  const running = month === today.slice(0, 7);
-  const day = running ? Math.min(Number(today.slice(8)), new Date(year, number - 1, 0).getDate()) : null;
+  const running = day !== null;
   const range = (rows, full) => {
     const subset = running ? rows.filter(row => Number(row.date.slice(8)) <= day) : rows;
     return { count: subset.length, expense: running ? summarize(subset).expense : full.expense };

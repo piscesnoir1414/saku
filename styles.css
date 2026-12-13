@@ -85,7 +85,36 @@
 @media(max-width:365px){main{padding-inline:12px}.balance-card{padding:14px}.cashflow p{font-size:11px}.month-toolbar{padding:12px}.month-picker{gap:8px;grid-template-columns:minmax(0,1fr) 80px}.month-picker input{padding-inline:7px}.category-layout{flex-direction:column}.legend{width:100%;flex:auto}.mobile-nav button{font-size:9px}.chart-card{padding:14px}.type-tabs button{font-size:10px}.wallet-card strong{font-size:14px}.local-badge{font-size:10px}}
 .eye.icon-button svg{width:20px;height:20px}.budget-card .budget-percent{white-space:nowrap}.row-actions .icon-button{width:42px;height:42px;color:var(--muted)}
 .filters .search-field{min-width:min(100%,200px)}.budget-grid .over-budget .budget-amount>span{color:inherit}
+.insight-card{margin-top:16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(105deg,#e2f5e9,var(--surface));padding:14px 20px 4px;touch-action:pan-y pinch-zoom}
+.insight-card[data-tone=warn]{background:linear-gradient(105deg,#fff2d9,var(--surface))}
+.insight-card[data-tone=alert]{background:linear-gradient(105deg,#ffe9df,var(--surface))}
+[data-tone]{--insight-ink:var(--green)}[data-tone=warn]{--insight-ink:#8a5108}[data-tone=alert]{--insight-ink:#a23e2a}
+.insight-head,.insight-head h2,.insight-controls,#insight-nav,#insight-dots,#open-insight,.insight-slide{display:flex;align-items:center}
+.insight-head,.insight-controls{justify-content:space-between;color:var(--insight-ink);font-size:12px}
+.insight-head h2{font-size:14px;gap:7px;letter-spacing:0;margin:0;color:inherit}
+.insight-head svg{width:18px;height:18px;stroke-width:2}
+.insight-slide{gap:14px;margin-top:8px;min-height:62px}
+.insight-slide>svg{height:58px;width:58px;color:var(--insight-ink)}
+.insight-slide h3,#insight-detail h3{font-size:16px;line-height:1.35;letter-spacing:-.3px;margin:0;color:var(--text)}
+.insight-slide p,#insight-detail p{margin:4px 0 0;line-height:1.55;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;word-break:normal;overflow-wrap:normal}
+#insight-nav{margin-left:-10px}#insight-nav button{display:grid;place-items:center;background:transparent;border:0;width:38px;height:44px;padding:0;border-radius:12px}
+#insight-nav svg,#open-insight svg{width:17px;height:17px;stroke-width:2}
+#insight-dots button{width:25px}#insight-dots button:after{content:'';background:currentColor;width:7px;height:7px;border-radius:8px;opacity:.35}
+#insight-dots button[aria-pressed=true]:after{width:19px;opacity:1}
+#open-insight{margin-left:auto;color:var(--insight-ink)}#open-insight span{margin-left:3px}
+#insight-dialog{max-width:510px;padding:0 22px 24px}#insight-dialog .dialog-heading{position:sticky;top:0;align-items:center;padding:18px 0 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+#insight-dialog .eyebrow{margin-bottom:3px}#close-insight{width:44px;height:44px;flex-shrink:0}
+#insight-detail>strong{display:block;font-size:26px;white-space:nowrap;margin-top:6px}
+#insight-detail>h3:not(:first-child){margin-top:24px}#insight-detail section{padding:12px 14px;border-radius:14px;background:var(--bg);margin-top:10px}
+#insight-detail section h3{color:var(--insight-ink);font-size:14px}#insight-detail details{font-size:14px;margin-top:18px}#insight-detail summary{cursor:pointer;color:var(--green);font-weight:600;padding:10px 0}
+@media(max-width:700px){
+ .insight-card{padding:13px 14px 0;margin-top:12px}.insight-slide{gap:9px;align-items:flex-start}.insight-slide>svg{width:43px;height:43px}.insight-slide p{font-size:13px}.insight-slide h3{font-size:15px}
+ #insight-dialog{padding:0 16px 18px}#insight-detail section{padding:12px}#insight-detail p{font-size:13px}
+}
+@media(max-width:365px){.insight-slide{display:block}.insight-slide>svg{float:right;margin-left:4px}#insight-nav>button{width:29px}#insight-dots button{width:22px}#open-insight{font-size:12px}}
 @media(prefers-color-scheme:dark){
+ .insight-card{background:linear-gradient(105deg,#204839,var(--surface))}.insight-card[data-tone=warn]{background:linear-gradient(105deg,#493921,var(--surface))}.insight-card[data-tone=alert]{background:linear-gradient(105deg,#4d2f29,var(--surface))}
+ [data-tone=warn]{--insight-ink:#ffcf82}[data-tone=alert]{--insight-ink:#ffae9e}
  :root{color-scheme:dark;--bg:#101d1a;--surface:#1b2d28;--text:#edf7f1;--muted:#b6cbc1;--green:#96e2c3;--line:#30463f;--needs:#6ac7a7;--wants:#f3c376;--savings:#c4acee}
  .sidebar,.mobile-nav,.local-badge,.quick-actions,.wallet-grid,.budget-card,.transaction-list,.stat-card,.month-toolbar,.report-group,.settings-card,.chart-card,.donut span,dialog.transaction-dialog,dialog.confirm-dialog,.type-tabs button.selected{background:var(--surface);border-color:var(--line)}
  .topbar,.transaction-row,.amount-input,.month-navigation .icon-button{border-color:var(--line)}
@@ -102,6 +131,7 @@
  @media(max-width:700px){.quick-actions{background:none}}
 }
 @media(prefers-reduced-motion:no-preference){
+ .insight-card{transition:color .16s ease-out}#insight-dots button:after{transition:width .18s,opacity .18s}#insight-dialog[open] #insight-detail{animation:reveal .22s ease-out}
  @keyframes reveal{from{opacity:0;transform:translateY(5px)}}
  @keyframes grow{from{transform:scaleX(0)}}
  @keyframes nod{50%{transform:rotate(-6deg) translateY(-3px)}}
