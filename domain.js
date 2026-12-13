@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.6.0';
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
 export const FREQUENCIES = { daily: 'Harian', weekly: 'Mingguan', monthly: 'Bulanan', yearly: 'Tahunan' };
@@ -290,6 +290,91 @@ export function spendingInsights(records, today = localDate(), groups = summariz
   };
 }
 
+function expenseCategories(records) {
+  const categories = new Map();
+  for (const row of records) {
+    const fee = row.type === 'transfer';
+    if (row.type !== 'expense' && !(fee && row.fee)) continue;
+    const name = fee ? 'Biaya admin' : categoryOf(row.category).name;
+    categories.set(name, (categories.get(name) || 0) + (fee ? row.fee : row.amount));
+  }
+  return [...categories].map(([name, amount]) => ({ name, amount })).sort((a,b) => b.amount - a.amount);
+}
+
+// Use UTC only for arithmetic on calendar dates, independent of local clock changes.
+const dayMs = 86_400_000;
+const dayNumber = date => Date.parse(`${date}T00:00:00Z`) / dayMs;
+const dayString = number => new Date(number * dayMs).toISOString().slice(0, 10);
+
+export function reportRange(preset, today = localDate()) {
+  const [year, month] = today.split('-').map(Number);
+  if (preset === '30d') return { start: dayString(dayNumber(today) - 29), end: today };
+  if (preset === 'year') return { start: `${year}-01-01`, end: today };
+  if (!['3', '6', '12'].includes(preset)) throw new Error('Pilih periode laporan.');
+  const start = new Date(Date.UTC(year, month - Number(preset), 1)).toISOString().slice(0, 10);
+  return { start, end: today };
+}
+
+function trendPeriods(start, end, days) {
+  const [year, month] = start.split('-').map(Number);
+  const months = (Number(end.slice(0, 4)) - year) * 12 + Number(end.slice(5, 7)) - month + 1;
+  const step = days <= 7 ? 1 : days <= 42 ? 7 : 0;
+  const stride = Math.ceil(months / 12);
+  const periods = [];
+  const last = dayNumber(end);
+  for (let from = dayNumber(start); from <= last;) {
+    const next = step ? from + step : Date.UTC(year, month - 1 + (periods.length + 1) * stride, 1) / dayMs;
+    periods.push({ start: dayString(from), end: dayString(Math.min(last, next - 1)), income: 0, expense: 0, saved: 0, count: 0 });
+    from = next;
+  }
+  return periods;
+}
+
+export function advancedReport(records, { start, end, wallet = 'all' }) {
+  if (!validDate(start) || !validDate(end) || start > end) throw new Error('Pilih tanggal awal dan akhir yang berurutan.');
+  if (wallet !== 'all' && !walletOf(wallet)) throw new Error('Pilih dompet yang valid.');
+  const days = dayNumber(end) - dayNumber(start) + 1;
+  const previousStart = dayNumber(start) - days;
+  const before = previousStart >= dayNumber('1900-01-01') ? dayString(previousStart) : null;
+  // Transfers contribute only the fee paid by the originating wallet.
+  const current = [], previous = [];
+  for (const row of records) {
+    if (row.date > end || (wallet !== 'all' && (row.wallet || 'cash') !== wallet)) continue;
+    if (row.type === 'transfer' && !row.fee) continue;
+    if (row.date >= start) current.push(row);
+    else if (before && row.date >= before) previous.push(row);
+  }
+  const { income, expense, saved } = summarize(current);
+  const periods = trendPeriods(start, end, days);
+  const sorted = sortTransactions(current);
+  let index = periods.length - 1;
+  for (const row of sorted) {
+    while (row.date < periods[index].start) index--;
+    const period = periods[index];
+    period.count++;
+    if (row.type === 'income') period.income += row.amount;
+    else if (row.type === 'transfer') period.expense += row.fee;
+    else {
+      period.expense += row.amount;
+      if (categoryOf(row.category).group === 'savings') period.saved += row.amount;
+    }
+  }
+  return {
+    start, end, days, wallet, income, expense, net: income - expense, saved,
+    savingsRate: income ? saved / income * 100 : null,
+    dailySpending: Math.round((expense - saved) / days),
+    previous: before ? { start: before, end: dayString(dayNumber(start) - 1), count: previous.length, ...summarize(previous) } : null,
+    categories: expenseCategories(current), periods, records: sorted,
+  };
+}
+
+export function reportCSV({ periods, wallet }) {
+  const name = walletOf(wallet)?.name || 'Semua dompet';
+  const rows = periods.map(({ start, end, income, expense, saved, count }) =>
+    [start, end, name, count, income, expense, income - expense, expense - saved, saved].join(','));
+  return ['Mulai,Sampai,Dompet,Catatan,Pemasukan,Pengeluaran,Selisih,Belanja,Tabungan dan investasi', ...rows].join('\r\n');
+}
+
 export function monthlyReport(records, month, today = localDate()) {
   if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < '1900-01' || month > '9999-12') throw new Error('Pilih bulan dan tahun yang valid.');
   const { previousMonth, day } = comparisonCalendar(month, today);
@@ -306,13 +391,6 @@ export function monthlyReport(records, month, today = localDate()) {
     const subset = running ? rows.filter(row => Number(row.date.slice(8)) <= day) : rows;
     return { count: subset.length, expense: running ? summarize(subset).expense : full.expense };
   };
-  const categories = new Map();
-  for (const row of current) {
-    const fee = row.type === 'transfer';
-    if (row.type !== 'expense' && !(fee && row.fee)) continue;
-    const name = fee ? 'Biaya admin' : categoryOf(row.category).name;
-    categories.set(name, (categories.get(name) || 0) + (fee ? row.fee : row.amount));
-  }
   const comparison = key => ({
     previous: before[key], difference: totals[key] - before[key],
     percent: before[key] ? (totals[key] - before[key]) / before[key] * 100 : null,
@@ -320,7 +398,7 @@ export function monthlyReport(records, month, today = localDate()) {
   return {
     month, previousMonth, income: totals.income, expense: totals.expense,
     period: { day, current: range(current, totals), previous: range(previous, before) },
-    categories: [...categories].map(([name, amount]) => ({ name, amount })).sort((a,b) => b.amount - a.amount),
+    categories: expenseCategories(current),
     net: totals.income - totals.expense,
     groups: totals.groups.map(({ id, name, icon, used }) => ({ id, name, icon, used, percent: totals.expense ? used / totals.expense * 100 : 0 })),
     records: sortTransactions(current), previousCount: previous.length,

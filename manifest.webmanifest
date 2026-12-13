@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Saku — Keuangan Pribadi",
   "short_name": "Saku",
-  "description": "Kelola tiga dompet, anggaran 50/30/20, target tabungan, dan transaksi rutin.",
+  "description": "Kelola tiga dompet, anggaran 50/30/20, target tabungan, transaksi rutin, dan laporan arus kas.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",

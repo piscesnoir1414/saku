@@ -22,7 +22,7 @@
       <nav class="navigation" aria-label="Navigasi utama">
         <button class="nav-item active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Beranda</span></button>
         <button class="nav-item" data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button>
-        <button class="nav-item" data-view="rekap"><span data-icon="calendar"></span><span>Rekap bulanan</span></button>
+        <button class="nav-item" data-view="laporan"><span data-icon="chart"></span><span>Laporan</span></button>
         <button class="nav-item" data-view="rencana"><span data-icon="target"></span><span>Rencana</span></button>
         <button class="nav-item" data-view="data"><span data-icon="folder"></span><span>Data & backup</span></button>
       </nav>
@@ -30,7 +30,13 @@
     </aside>
 
     <main>
-      <header class="topbar"><a class="mobile-brand" href="#ringkasan" aria-label="Saku, beranda"><img class="brand-icon" src="./icons/icon-192.png?v=1.1.1" width="36" height="36" alt=""><span>saku.</span></a><span class="breadcrumb">Keuangan pribadi <span>/</span> <b id="page-label">Ringkasan</b></span><button class="eye icon-button" aria-label="Sembunyikan nominal"></button><span class="local-badge"><span class="privacy-dot"></span><span id="connection-label">Tersimpan lokal</span></span></header>
+      <header class="topbar">
+        <a class="mobile-brand" href="#ringkasan" aria-label="Saku, beranda"><img class="brand-icon" src="./icons/icon-192.png?v=1.1.1" width="36" height="36" alt=""><span>saku.</span></a>
+        <span class="breadcrumb">Keuangan pribadi <span>/</span> <b id="page-label">Ringkasan</b></span>
+        <button class="eye icon-button" aria-label="Sembunyikan nominal"></button>
+        <span class="local-badge"><span class="privacy-dot"></span><span id="connection-label">Tersimpan lokal</span></span>
+        <button class="mobile-data" data-view="data"><span data-icon="folder"></span>Data &amp; backup</button>
+      </header>
 
       <section id="view-ringkasan" class="view">
         <div class="page-heading"><div><h1>Ringkasan</h1><p class="muted" id="today-label"></p></div><button class="button button-primary desktop-add" data-add="expense"><span data-icon="plus"></span> Catat transaksi</button></div>
@@ -99,7 +105,49 @@
       </section>
 
       <section id="view-rekap" class="view" hidden>
-        <div class="page-heading"><div><h1>Rekap bulanan<span class="accent">.</span></h1><p class="muted">Lihat pemasukan, pengeluaran, dan kebiasaan setiap bulan.</p></div></div>
+        <div class="page-heading"><h1>Laporan<span class="accent">.</span></h1></div>
+        <div class="plan-switch report-switch" role="group" aria-label="Pilih laporan">
+          <button data-go="laporan" aria-controls="analysis-panel" aria-pressed="true"><span data-icon="chart"></span>Analisis</button>
+          <button data-go="rekap" aria-controls="monthly-panel" aria-pressed="false"><span data-icon="calendar"></span>Rekap bulanan</button>
+        </div>
+        <section id="analysis-panel" aria-label="Analisis arus kas">
+          <div class="analysis-filters">
+            <label class="field">Periode<select id="analysis-range">
+              <option value="30d">30 hari</option><option value="3">3 bulan</option><option value="6" selected>6 bulan</option><option value="12">12 bulan</option><option value="year">Tahun ini</option><option value="custom">Pilih tanggal</option>
+            </select></label>
+            <label class="field">Dompet<select id="analysis-wallet"><option value="all">Semua dompet</option><option value="cash">Cash</option><option value="gopay">GoPay</option><option value="bank">Bank</option></select></label>
+            <label class="field custom-date" hidden>Dari<input type="date" id="analysis-start" required min="1900-01-01" max="9999-12-31" aria-describedby="analysis-error"></label>
+            <label class="field custom-date" hidden>Sampai<input type="date" id="analysis-end" required min="1900-01-01" max="9999-12-31" aria-describedby="analysis-error"></label>
+          </div>
+          <p id="analysis-error" class="form-error" role="alert"></p>
+          <div id="analysis-results">
+            <section class="chart-card flow-card">
+              <div class="flow-head"><h2>Arus kas bersih</h2><button class="text-button" id="analysis-export" aria-label="Unduh ringkasan CSV"><span data-icon="download"></span>CSV</button></div>
+              <p class="muted" id="analysis-dates" aria-live="polite"></p>
+              <strong id="analysis-net" data-money-single></strong>
+              <div class="flow-totals" data-money-group data-money-min="14">
+                <div><span>Pemasukan</span><b id="analysis-income" data-money></b></div>
+                <div><span>Pengeluaran</span><b id="analysis-expense" data-money></b></div>
+              </div>
+              <div id="flow-chart" role="group" aria-label="Pilih rentang untuk melihat rincian"></div>
+              <p id="flow-hint" class="muted" hidden>Geser grafik untuk melihat periode lain.</p>
+              <div id="flow-detail" aria-live="polite"></div>
+              <p id="analysis-export-note" class="muted" hidden>Tampilkan nominal untuk mengunduh CSV.</p>
+            </section>
+            <div id="analysis-empty" class="plan-empty" hidden><span data-icon="chart"></span><h3>Belum ada arus kas</h3><p>Pilih periode atau dompet lain, atau catat pemasukan dan pengeluaran lewat tombol +.</p></div>
+            <div id="analysis-breakdown">
+              <div class="visuals">
+                <section class="chart-card"><h2>Perbandingan periode</h2><div id="analysis-compare"></div></section>
+                <section class="chart-card"><h2>Pengeluaran per kategori</h2><div id="analysis-categories"></div></section>
+              </div>
+              <section><div class="section-heading"><div><h2>Rincian transaksi</h2><p id="analysis-count" class="muted"></p></div><button class="text-button" id="analysis-reset" hidden>Semua</button></div>
+                <div class="transaction-list" id="analysis-list"></div><button class="button button-secondary report-more" id="analysis-more" hidden>Tampilkan lebih banyak</button>
+              </section>
+            </div>
+            <p class="report-note">Pengeluaran mencakup belanja dan tabungan. Belanja harian termasuk biaya admin dari dompet asal. Saldo awal dan nominal pindah uang tidak masuk arus kas.</p>
+          </div>
+        </section>
+        <section id="monthly-panel" aria-label="Rekap bulanan" hidden>
         <div class="month-toolbar">
           <div class="month-picker">
             <label class="field" for="report-month">Bulan rekap<select id="report-month" aria-describedby="report-error" required></select></label>
@@ -125,6 +173,7 @@
         </div>
         <section aria-labelledby="report-groups-heading"><div class="section-heading"><div><h2 id="report-groups-heading">Ke mana uangmu pergi?</h2><p class="muted">Persentase dari pengeluaran bulan yang dipilih.</p></div></div><div id="report-groups" class="report-groups" data-money-group></div><p id="report-largest" class="report-note"></p></section>
         <section><div class="section-heading"><div><h2>Catatan bulan ini</h2><p id="report-count" class="muted"></p></div></div><div id="report-list" class="transaction-list"></div><button id="report-more" class="button button-secondary report-more" hidden>Tampilkan lebih banyak</button></section>
+        </section>
       </section>
 
       <section id="view-rencana" class="view" hidden>
@@ -152,12 +201,18 @@
           <article class="settings-card"><span class="settings-icon" data-icon="upload"></span><h2>Pulihkan backup</h2><p>Pilih file backup Saku untuk mengembalikan catatanmu. Data saat ini akan diganti setelah kamu mengonfirmasi.</p><button class="button button-secondary" id="import-button">Pilih file backup</button><input id="import-file" type="file" accept=".json,application/json" hidden></article>
           <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
           <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Dompet menunjukkan tempat uang tersimpan. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total dompet, tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini. Jangan isi lagi uang yang sudah dicatat sebagai pemasukan “Saldo awal”.</p><p>Pindah uang mencatat top up GoPay atau tarik tunai tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari dompet asal dan masuk pengeluaran kebutuhan pokok.</p><p>Memindahkan tabungan ke rekening Bank milikmu cukup dicatat sebagai Pindah uang. Pengeluaran tabungan / investasi dipakai saat uang keluar dari tiga dompet yang dilacak, misalnya untuk membeli emas. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
-          <article class="settings-card wide"><h2>Tentang Saku <span data-app-version></span></h2><p>Ketuk ikon mata untuk menyamarkan nominal di Ringkasan, Riwayat, Rekap, dan Rencana. Nilai asli tetap ada di formulir dan file backup.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Backup versi 3 menyertakan target dan jadwal. Backup versi 1 dan 2 tetap bisa dipulihkan.</p></article>
+          <article class="settings-card wide"><h2>Tentang Saku <span data-app-version></span></h2><p>Ketuk ikon mata untuk menyamarkan nominal di Ringkasan, Riwayat, Laporan, dan Rencana. Nilai asli tetap ada di formulir dan file backup.</p><p class="small muted">Untuk menerima pembaruan, buka dengan internet, tutup seluruh jendela Saku, lalu buka kembali. Backup versi 3 menyertakan target dan jadwal. Backup versi 1 dan 2 tetap bisa dipulihkan.</p></article>
         </div>
       </section>
     </main>
   </div>
-  <nav class="mobile-nav" aria-label="Navigasi seluler"><button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Beranda</span></button><button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button><button class="quick-add" data-add="expense" aria-label="Catat transaksi"><span data-icon="plus"></span></button><button data-view="rekap"><span data-icon="calendar"></span><span>Rekap</span></button><button data-view="rencana"><span data-icon="target"></span><span>Rencana</span></button><button data-view="data"><span data-icon="folder"></span><span>Data</span></button></nav>
+  <nav class="mobile-nav" aria-label="Navigasi seluler">
+    <button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Beranda</span></button>
+    <button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button>
+    <button class="quick-add" data-add="expense" aria-label="Catat transaksi"><span data-icon="plus"></span></button>
+    <button data-view="laporan"><span data-icon="chart"></span><span>Laporan</span></button>
+    <button data-view="rencana"><span data-icon="target"></span><span>Rencana</span></button>
+  </nav>
 
   <dialog id="insight-dialog" class="transaction-dialog" aria-labelledby="insight-detail-title">
     <div class="dialog-heading"><div><p class="eyebrow" id="insight-date"></p><h2 id="insight-detail-title">Saku Insight</h2></div><button class="icon-button" id="close-insight" aria-label="Tutup analisis" data-icon="close" autofocus></button></div>

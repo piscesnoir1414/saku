@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.5.0</a>
+  <a href="CHANGELOG.md">Changelog · v0.6.0</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across **Cash, GoPay, and Bank**. See what you have in each wallet and how much you can still spend across all three. The interface is in Bahasa Indonesia.
@@ -16,12 +16,22 @@ Saku works offline after setup and saves your entries on your device. No account
 1. **Buka [Saku](https://piscesnoir1414.github.io/saku/).** Di iPhone, buka lewat Safari, pilih **Bagikan → Tambahkan ke Layar Utama**, lalu buka dari ikon Saku. Cek status offline di **Data & backup**.
 2. **Isi saldo awal.** Di **Ringkasan → Atur saldo awal**, masukkan uang yang sudah ada di tiap dompet. Jangan catat lagi sebagai pemasukan.
 3. **Catat transaksi.** Pilih **Pemasukan** saat menerima gaji, **Pengeluaran** saat berbelanja, atau **Pindah uang** untuk tarik tunai dan isi saldo GoPay.
-4. **Periksa pengeluaran.** Cari, edit, atau hapus catatan di **Riwayat**. Di **Rekap**, pilih bulan dan ketuk kategori untuk melihat nominal serta persentasenya.
+4. **Periksa pengeluaran.** Cari, edit, atau hapus catatan di **Riwayat**. Buka **Laporan → Rekap bulanan** untuk melihat satu bulan penuh atau **Analisis** untuk membandingkan beberapa bulan.
+
+Di HP, tombol **+** berada di tengah navigasi bawah. Buka **Data & backup** dari kanan atas layar.
 
 **Contoh isi saldo GoPay:** kamu memindahkan Rp100.000 dari Bank ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo Bank berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
 
 > [!IMPORTANT]
 > **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Untuk memulihkan, pilih **Pilih file backup**. Setelah dikonfirmasi, isi file akan menggantikan catatan di perangkat tersebut.
+
+## Laporan lanjutan
+
+Buka [Laporan → Analisis](https://piscesnoir1414.github.io/saku/#laporan). Pilih 30 hari, 3 bulan, 6 bulan, 12 bulan, tahun ini atau tanggal sendiri. Pilihan beberapa bulan dimulai tanggal 1 bulan pertama dan berakhir hari ini. Pilih satu dompet untuk menyaring hasil. Ketuk batang grafik untuk membaca angkanya. Ketuk kategori untuk melihat transaksi yang membentuk totalnya.
+
+Arus kas bersih adalah pemasukan dikurangi seluruh pengeluaran, termasuk tabungan dan biaya admin. Nominal transfer antar dompet dan saldo awal dikecualikan. Perbandingan memakai jumlah hari yang sama tepat sebelum periode pilihan. Belanja harian mengecualikan tabungan dan dibagi semua hari dalam periode itu. Rasio tabungan adalah persentase pemasukan yang dicatat sebagai tabungan atau investasi.
+
+Saat nominal terlihat, **CSV** mengunduh ringkasan sesuai rentang grafik. Gunakan backup JSON di **Data & backup** untuk memulihkan data lengkap.
 
 ## Saku Insight
 

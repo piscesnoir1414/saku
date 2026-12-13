@@ -162,9 +162,44 @@
 }
 @media(max-width:365px){.plan-links button{flex-direction:column;align-items:start;padding:11px}.plan-switch [data-icon]{display:none}.plan-card header{flex-wrap:wrap}.plan-card header div{flex:1 1 100px}.plan-picks span{width:34px;height:38px}}
 .goal-routine{align-self:flex-start;min-height:44px;gap:7px;text-align:left}.goal-routine svg{width:17px;height:17px}.goal-routine+footer{padding-top:4px}.plan-card:focus{outline:2px solid var(--green);outline-offset:2px}.plan-card .text-button{min-height:44px}.plan-card footer .text-button{min-width:44px;justify-content:center}.plan-card p{overflow-wrap:anywhere}
-.mobile-nav{gap:0;padding-inline:8px}
-@media(max-width:700px){.mobile-nav>button:not(.quick-add){flex:1;min-width:0;padding-inline:2px}.mobile-nav .quick-add{flex:0 0 48px;padding:0}.mobile-nav>button>span:last-child{white-space:nowrap}.mobile-nav button.active{border-radius:12px}}
-@media(max-width:365px){.mobile-nav{padding-inline:4px}.mobile-nav>button:not(.quick-add){font-size:9px;gap:4px}.mobile-nav>button.quick-add{flex-basis:44px;min-height:44px}.plan-card footer{gap:6px}}
+.mobile-data{display:none}
+@media(max-width:700px){
+ .mobile-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding-inline:6px}
+ .mobile-nav button{font-size:11px;min-height:50px;gap:4px;justify-content:center}
+ .mobile-nav button.active{font-weight:700}
+ .mobile-nav button.quick-add{justify-self:center;width:50px;height:50px;padding:0}
+ .mobile-nav [data-icon]{display:flex}.mobile-nav button:not(.quick-add) svg{width:22px;height:22px}
+ .mobile-data{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border-radius:16px;min-height:44px;background:var(--surface);color:var(--green);border:1px solid var(--line);font-size:12px;font-weight:600}
+ .mobile-data.active{background:#1b654f;color:white}.mobile-data svg{width:18px;height:18px}
+ .topbar .local-badge{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .mobile-data:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--wants);display:none}
+ .topbar.offline .mobile-data:before{display:block}
+}
+@media(max-width:365px){.mobile-nav{padding-inline:2px}.mobile-nav button{font-size:10px}.mobile-nav button.quick-add{width:46px;height:46px;min-height:46px}.plan-card footer{gap:6px}.mobile-data{padding-inline:8px;gap:5px}}
+/* Laporan */
+#view-rekap .page-heading{margin-bottom:16px}#view-rekap h1{margin:0}.report-switch{margin-bottom:18px}
+.analysis-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.analysis-filters .field{margin:0;min-width:0;gap:6px}.analysis-filters select,.analysis-filters input{width:100%;height:46px;font-size:16px;padding:9px;color:var(--text);background-color:var(--surface)}
+.analysis-filters input{appearance:none;-webkit-appearance:none}.analysis-filters input::-webkit-date-and-time-value{text-align:left}
+#analysis-error:empty{display:none}#analysis-results{--in:var(--needs);--out:#df9340;font-variant-numeric:tabular-nums}
+.flow-head,.flow-totals span,#analysis-compare>div,#analysis-categories button{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.flow-head{margin:-8px 0}.flow-head .text-button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 4px}.flow-head svg{width:17px;height:17px}.flow-head button:disabled{opacity:.45;cursor:default}
+#analysis-net{font-size:32px;letter-spacing:-1px;margin:10px 0 18px}
+.flow-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.flow-totals.money-expanded{grid-template-columns:1fr}
+.flow-totals span{justify-content:start;color:var(--muted);font-size:13px}.flow-totals span:before{content:'';width:10px;height:10px;background:var(--in);border-radius:3px}.flow-totals div+div span:before,#flow-chart i+i{background:var(--out)}.flow-totals b{font-size:19px;margin-top:4px}
+#flow-chart{position:relative;display:flex;overflow-x:auto;gap:3px;margin:18px 0 10px;padding:3px 0 5px;scrollbar-width:thin;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 40px) 0 11px/100% 121px no-repeat}
+#flow-chart button{flex:1 0 44px;display:flex;flex-direction:column;gap:8px;align-items:center;min-height:159px;padding:8px 2px;border:0;background:transparent;color:var(--muted);font-size:12px;border-radius:10px}
+#flow-hint{margin:0 0 10px;font-size:12px}
+@media(max-width:350px){#flow-chart{margin-inline:-5px}}
+#flow-chart button[aria-pressed=true],#analysis-categories button[aria-pressed=true]{color:var(--green);background:color-mix(in srgb,var(--green) 10%,transparent);font-weight:650}
+#flow-chart button:focus-visible{outline-offset:-2px}#flow-chart button span{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:120px;width:100%}
+#flow-chart i{width:30%;max-width:26px;background:var(--in);border-radius:5px 5px 1px 1px}
+#flow-detail{display:grid;gap:3px;padding:12px 14px;background:var(--bg);border-radius:14px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}#flow-detail span{color:var(--muted)}
+#analysis-empty{margin-top:16px}#analysis-empty svg{margin-bottom:10px;color:var(--green)}
+#analysis-compare h2{margin:22px 0 5px}#analysis-compare>div,#analysis-categories button{font-size:13px;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#analysis-compare>div b,#analysis-categories b{margin-left:auto}#analysis-categories button{width:100%;border:0;background:none;text-align:left;color:var(--text);border-radius:10px;padding-inline:6px}
+#analysis-categories .chart-line{width:100%;height:7px;margin:2px 0 0}#analysis-categories .chart-line i{background:var(--needs)}
+@media(max-width:700px){.analysis-filters{gap:10px}.analysis-filters select,.analysis-filters input{padding-inline:6px}.flow-totals b{font-size:17px}#analysis-net{font-size:28px}#flow-chart{gap:2px}#flow-chart button{font-size:11px}.report-switch{margin-bottom:14px}}
 @media(prefers-reduced-motion:no-preference){
  .reached .plan-symbol{animation:nod .65s ease-out}.plan-card progress::-webkit-progress-value{transition:width .35s ease-out}
  .insight-card{transition:color .16s ease-out}#insight-dots button:after{transition:width .18s,opacity .18s}#insight-dialog[open] #insight-detail{animation:reveal .22s ease-out}

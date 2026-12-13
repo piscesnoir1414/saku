@@ -1,10 +1,12 @@
 import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, spendingInsights, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
 import { FREQUENCIES, GOAL_COLORS, GOAL_ICONS, advanceSchedule, goalProgress, removeGoal, nextDueDate } from './domain.js';
 import { openDatabase, loadState, updateState } from './storage.js';
+import { advancedReport, reportRange, reportCSV } from './domain.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const paths = {
+  chart: '<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V9"/>',
   target: '<circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-9m-3 3V3l3-2v3h3l-2 3Z"/>',
   repeat: '<path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"/>',
   eye: '<path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -268,6 +270,116 @@ function drawCategories({ expense, categories }) {
   choose(categories.find(c => c.name === selectedCategory) || categories[0]);
 }
 
+const rangeLabel = ({ start, end }) => start === end ? dateLabel(start) : `${dateLabel(start)} – ${dateLabel(end)}`;
+let analysis, analysisLimit = 20, categoryFilter = '', selectedPeriod = '';
+
+function drawFlow({ periods, days }) {
+  const chart = $('#flow-chart');
+  const max = Math.max(1, ...periods.map(p => Math.max(p.income, p.expense)));
+  const bar = value => `<i style="height:${100 * value / max}%;min-height:${value ? 2 : 0}px"></i>`;
+  chart.innerHTML = periods.map(p => {
+    const label = days <= 42 ? dateLabel(p.start, { day: 'numeric', month: 'short' })
+      : days > 366 ? dateLabel(p.start, { month: 'short', year: '2-digit' }) : dateLabel(p.start, { month: 'short' });
+    return `<button aria-label="${rangeLabel(p)}, pemasukan ${rupiah(p.income)}, pengeluaran ${rupiah(p.expense)}"><span>${bar(p.income)}${bar(p.expense)}</span>${label}</button>`;
+  }).join('');
+  const buttons = [...chart.querySelectorAll('button')];
+  function choose(period, scroll) {
+    selectedPeriod = period.start;
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(periods[i] === period)));
+    const active = buttons[periods.indexOf(period)];
+    if (scroll) chart.scrollLeft = active.offsetLeft - (chart.clientWidth - active.offsetWidth) / 2;
+    $('#flow-detail').innerHTML = `<b>${rangeLabel(period)}</b><span>${period.count ? `Masuk ${rupiah(period.income)} · Keluar ${rupiah(period.expense)}` : 'Tanpa catatan'}</span>`;
+  }
+  buttons.forEach((button, i) => { button.onclick = () => choose(periods[i], false); });
+  choose(periods.find(p => p.start === selectedPeriod) || periods.slice().reverse().find(p => p.count) || periods.at(-1), true);
+}
+
+function drawComparison({ previous, income, expense, saved, savingsRate, dailySpending }) {
+  const change = (label, value, key) => {
+    const base = previous[key];
+    const diff = value - base;
+    const percent = base ? ` (${percentage(Math.abs(diff / base * 100))}%)` : '';
+    return `<div><span>${label}</span><b>${diff ? `${diff > 0 ? 'Naik' : 'Turun'} ${rupiah(Math.abs(diff))}${percent}` : 'Tetap'}</b></div>`;
+  };
+  $('#analysis-compare').innerHTML = `${previous?.count
+    ? `<p class="muted">Dibanding ${rangeLabel(previous)}</p>${change('Pemasukan', income, 'income')}${change('Pengeluaran', expense, 'expense')}${change('Tabungan & investasi', saved, 'saved')}`
+    : `<p class="muted">Belum ada catatan pembanding${previous ? ` pada ${rangeLabel(previous)}` : ''}.</p>`}
+    <h2>Kebiasaan keuangan</h2><div><span>Belanja per hari</span><b>${rupiah(dailySpending)}</b></div>
+    <div><span>Tabungan & investasi</span><b>${rupiah(saved)}</b></div>
+    <p class="muted">${savingsRate === null ? 'Rasio tabungan tersedia setelah ada pemasukan.' : `Tabungan setara ${percentage(savingsRate)}% dari pemasukan.`} Rata-rata belanja memakai semua hari dalam periode ini, di luar tabungan.</p>`;
+}
+
+function drawAnalysisList() {
+  const rows = categoryFilter ? analysis.records.filter(row => (row.type === 'transfer' ? 'Biaya admin' : categoryOf(row.category)?.name) === categoryFilter) : analysis.records;
+  $('#analysis-count').textContent = `${categoryFilter || 'Semua kategori'} · ${rows.length} catatan${categoryFilter === 'Biaya admin' ? ' · Hanya biaya admin yang dihitung.' : ''}`;
+  $('#analysis-reset').hidden = !categoryFilter;
+  $('#analysis-list').innerHTML = rows.length ? transactionRows(rows.slice(0, analysisLimit)) : '';
+  $('#analysis-more').hidden = rows.length <= analysisLimit;
+  $$('#analysis-categories button').forEach((button, i) => button.setAttribute('aria-pressed', String(analysis.categories[i].name === categoryFilter)));
+}
+function filterCategory(name) {
+  categoryFilter = categoryFilter === name ? '' : name;
+  analysisLimit = 20;
+  drawAnalysisList();
+  $('#analysis-count').scrollIntoView({ block: 'center' });
+}
+$('#analysis-reset').onclick = () => filterCategory('');
+$('#analysis-more').onclick = () => { analysisLimit += 20; drawAnalysisList(); };
+
+function renderAnalysis() {
+  const preset = $('#analysis-range').value;
+  const start = $('#analysis-start'), end = $('#analysis-end');
+  $$('.custom-date').forEach(field => { field.hidden = preset !== 'custom'; });
+  if (preset !== 'custom') {
+    const range = reportRange(preset);
+    start.value = range.start;
+    end.value = range.end;
+  }
+  try {
+    analysis = advancedReport(state.transactions, { start: start.value, end: end.value, wallet: $('#analysis-wallet').value });
+  } catch (error) {
+    analysis = null;
+    $('#analysis-error').textContent = error.message;
+    $('#analysis-results').hidden = true;
+    return;
+  }
+  $('#analysis-error').textContent = '';
+  $('#analysis-results').hidden = false;
+  const { records, net, income, expense, categories } = analysis;
+  const empty = !records.length;
+  $('#analysis-dates').textContent = `${rangeLabel(analysis)} · ${analysis.days} hari`;
+  $('#analysis-net').textContent = `${net > 0 ? '+' : ''}${rupiah(net)}`;
+  $('#analysis-net').classList.toggle('negative', net < 0);
+  $('#analysis-income').textContent = rupiah(income);
+  $('#analysis-expense').textContent = rupiah(expense);
+  $('#analysis-export').disabled = masked || empty;
+  $('#analysis-export-note').hidden = !masked || empty;
+  $('#analysis-empty').hidden = !empty;
+  for (const id of ['flow-chart', 'flow-detail', 'analysis-breakdown']) $(`#${id}`).hidden = empty;
+  $('#flow-hint').hidden = true;
+  if (empty) return;
+  drawFlow(analysis);
+  drawComparison(analysis);
+  if (!categories.some(c => c.name === categoryFilter)) categoryFilter = '';
+  $('#analysis-categories').innerHTML = expense ? `<p class="muted">Ketuk kategori untuk melihat transaksinya.</p>` + categories.map(({name, amount}) => {
+    const share = amount / expense * 100;
+    return `<button><span>${escapeHTML(name)}</span><b>${rupiah(amount)} · ${percentage(share)}%</b><span class="chart-line"><i style="width:${share}%"></i></span></button>`;
+  }).join('') : '<p class="muted">Belum ada pengeluaran pada periode ini.</p>';
+  $$('#analysis-categories button').forEach((button, i) => { button.onclick = () => filterCategory(categories[i].name); });
+  drawAnalysisList();
+}
+$('.analysis-filters').onchange = () => {
+  categoryFilter = selectedPeriod = '';
+  analysisLimit = 20;
+  renderAnalysis();
+  scheduleMoneyFit();
+};
+$('#analysis-export').onclick = () => {
+  if (masked || !analysis?.records.length) return;
+  const blob = new Blob(['\uFEFF', reportCSV(analysis)], { type: 'text/csv;charset=utf-8' });
+  downloadFile(blob, `saku-${analysis.wallet}-${analysis.start}-${analysis.end}.csv`);
+};
+
 function renderReport() {
   if (followCurrentMonth) {
     const current = localDate().slice(0, 7);
@@ -349,6 +461,8 @@ function scheduleMoneyFit() {
   moneyFrame = requestAnimationFrame(fitMoney);
 }
 function fitMoney() {
+  const chart = $('#flow-chart');
+  $('#flow-hint').hidden = chart.scrollWidth <= chart.clientWidth;
   const fit = (elements, minimum) => {
     elements.forEach(element => { element.style.fontSize = ''; });
     const bases = elements.map(element => parseFloat(getComputedStyle(element).fontSize));
@@ -392,17 +506,32 @@ function render() {
   $('#recent-list').innerHTML = transactionRows(sortTransactions(state.transactions).slice(0, 5));
   $('#backup-status').textContent = state.lastBackup ? `Backup diunduh: ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(state.lastBackup))}. Pastikan file tersimpan di tempat aman.` : 'Belum pernah membuat backup di perangkat ini.';
   renderHistory();
-  renderReport();
+  if (!$('#view-rekap').hidden) renderActiveReport();
   scheduleMoneyFit();
 }
 
+function renderActiveReport() {
+  if ($('#monthly-panel').hidden) renderAnalysis();
+  else renderReport();
+}
+
 function changeView(view) {
-  if (!['ringkasan', 'riwayat', 'rekap', 'rencana', 'data'].includes(view)) view = 'ringkasan';
-  $$('.view').forEach(element => { element.hidden = element.id !== `view-${view}`; });
+  if (!['ringkasan', 'riwayat', 'rekap', 'laporan', 'rencana', 'data'].includes(view)) view = 'ringkasan';
+  const report = view === 'rekap' || view === 'laporan';
+  $$('.view').forEach(element => { element.hidden = element.id !== `view-${report ? 'rekap' : view}`; });
   $('.topbar .eye').hidden = view === 'ringkasan' || view === 'data';
-  $$('[data-view]').forEach(element => { element.classList.toggle('active', element.dataset.view === view); element.setAttribute('aria-current', element.dataset.view === view ? 'page' : 'false'); });
-  $('#page-label').textContent = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', rekap: 'Rekap bulanan', rencana: 'Rencana', data: 'Data & backup' }[view];
-  if (view === 'rekap') renderReport();
+  $$('[data-view]').forEach(element => {
+    const active = element.dataset.view === (report ? 'laporan' : view);
+    element.classList.toggle('active', active);
+    element.setAttribute('aria-current', active ? 'page' : 'false');
+  });
+  $('#page-label').textContent = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', laporan: 'Laporan', rekap: 'Rekap bulanan', rencana: 'Rencana', data: 'Data & backup' }[view];
+  if (report) {
+    $('#monthly-panel').hidden = view !== 'rekap';
+    $('#analysis-panel').hidden = view !== 'laporan';
+    $$('.report-switch button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.go === view)));
+    renderActiveReport();
+  }
   scheduleMoneyFit();
   if (location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
   window.scrollTo({ top: 0 });
@@ -468,7 +597,7 @@ for (const button of $$('[data-plan]')) button.onclick = () => {
   const panel = button.dataset.plan;
   $('#goals-panel').hidden = panel !== 'goals';
   $('#routines-panel').hidden = panel !== 'routines';
-  for (const tab of $$('.plan-switch button')) tab.setAttribute('aria-pressed', String(tab.dataset.plan === panel));
+  for (const tab of $$('.plan-switch [data-plan]')) tab.setAttribute('aria-pressed', String(tab.dataset.plan === panel));
   changeView('rencana');
 };
 
@@ -726,6 +855,16 @@ $('#opening-form').addEventListener('submit', async event => {
   } catch (error) { $('#opening-error').textContent = error.message; }
   finally { $('#save-opening').disabled = false; }
 });
+function downloadFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 $('#export-button').onclick = async () => {
   const button = $('#export-button');
   button.disabled = true;
@@ -734,14 +873,7 @@ $('#export-button').onclick = async () => {
     const latest = await loadState();
     const exportedAt = new Date().toISOString();
     const blob = new Blob([JSON.stringify({ ...latest, app: 'saku', version: 3, appVersion: APP_VERSION, exportedAt })], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `saku-backup-${localDate()}-${Date.now()}.json`;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    downloadFile(blob, `saku-backup-${localDate()}-${Date.now()}.json`);
     await commit(current => ({ ...current, lastBackup: exportedAt }));
     toast('Backup diunduh. Simpan file di Files atau iCloud Drive.');
   } catch (error) { toast(error.message); }
@@ -777,7 +909,10 @@ function scheduleDayChange() {
 scheduleDayChange();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); scheduleDayChange(); } });
 window.addEventListener('hashchange', () => changeView(location.hash.slice(1)));
-const connection = () => { $('#connection-label').textContent = navigator.onLine ? 'Tersimpan lokal' : 'Mode offline'; };
+const connection = () => {
+  $('#connection-label').textContent = navigator.onLine ? 'Tersimpan lokal' : 'Mode offline';
+  $('.topbar').classList.toggle('offline', !navigator.onLine);
+};
 window.addEventListener('online', connection);
 window.addEventListener('offline', connection);
 connection();

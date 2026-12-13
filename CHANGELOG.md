@@ -1,5 +1,12 @@
 # Riwayat versi Saku
 
+## 0.6.0 — 13 Desember 2026 · Laporan lanjutan
+
+- Di HP, lima tombol bawah menempatkan **+** di tengah Beranda, Riwayat, Laporan, dan Rencana. **Data & backup** ada di kanan atas.
+- **Laporan → Analisis** menampilkan arus kas bersih, tren pemasukan dan pengeluaran, belanja per hari serta rasio tabungan. Pilih 30 hari, 3 bulan, 6 bulan, 12 bulan, tahun berjalan atau rentang tanggal sendiri. Perbandingan memakai jumlah hari yang sama tepat sebelum rentang pilihan.
+- Saring per dompet, ketuk batang untuk membaca angkanya atau pilih kategori untuk menelusuri transaksi. Hanya biaya admin dari dompet asal yang masuk pengeluaran saat pindah uang.
+- Unduh ringkasan per rentang grafik dalam CSV saat nominal terlihat. Rekap bulanan dan tautan `#rekap` tetap tersedia. Penyimpanan lokal dan backup tetap versi 3.
+
 ## 0.5.0 — 13 Desember 2026 · Target tabungan & transaksi rutin
 
 - **Target tabungan:** buat beberapa target dengan ikon, warna, nominal, dan tenggat opsional. Progres hanya menghitung transaksi pengeluaran Tabungan & investasi yang ditautkan; mengedit atau menghapus transaksi menghitung ulang progres. Total transaksi tetap dihitung sekali di saldo dan anggaran 50/30/20.
