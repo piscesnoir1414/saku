@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.1.2';
+export const APP_VERSION = '0.2.0';
 export const WALLETS = [
   { id: 'cash', name: 'Cash', icon: 'wallet' },
   { id: 'gopay', name: 'GoPay', icon: 'phone' },
@@ -135,7 +135,7 @@ export function summarize(records, openingBalances = { cash: 0, gopay: 0, bank: 
 
 export const sortTransactions = records => [...records].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt || b.id.localeCompare(a.id));
 
-export function monthlyReport(records, month) {
+export function monthlyReport(records, month, today = localDate()) {
   if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < '1900-01' || month > '9999-12') throw new Error('Pilih bulan dan tahun yang valid.');
   const [year, number] = month.split('-').map(Number);
   const previousMonth = number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`;
@@ -146,12 +146,28 @@ export function monthlyReport(records, month) {
   }
   const totals = summarize(current);
   const before = summarize(previous);
+  // Keep full-month totals intact. Only the elapsed-period chart has a cutoff.
+  const running = month === today.slice(0, 7);
+  const day = running ? Math.min(Number(today.slice(8)), new Date(year, number - 1, 0).getDate()) : null;
+  const range = (rows, full) => {
+    const subset = running ? rows.filter(row => Number(row.date.slice(8)) <= day) : rows;
+    return { count: subset.length, expense: running ? summarize(subset).expense : full.expense };
+  };
+  const categories = new Map();
+  for (const row of current) {
+    const fee = row.type === 'transfer';
+    if (row.type !== 'expense' && !(fee && row.fee)) continue;
+    const name = fee ? 'Biaya admin' : categoryOf(row.category).name;
+    categories.set(name, (categories.get(name) || 0) + (fee ? row.fee : row.amount));
+  }
   const comparison = key => ({
     previous: before[key], difference: totals[key] - before[key],
     percent: before[key] ? (totals[key] - before[key]) / before[key] * 100 : null,
   });
   return {
     month, previousMonth, income: totals.income, expense: totals.expense,
+    period: { day, current: range(current, totals), previous: range(previous, before) },
+    categories: [...categories].map(([name, amount]) => ({ name, amount })).sort((a,b) => b.amount - a.amount),
     net: totals.income - totals.expense,
     groups: totals.groups.map(({ id, name, icon, used }) => ({ id, name, icon, used, percent: totals.expense ? used / totals.expense * 100 : 0 })),
     records: sortTransactions(current), previousCount: previous.length,

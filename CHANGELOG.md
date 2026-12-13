@@ -1,5 +1,13 @@
 # Riwayat versi Saku
 
+## 0.2.0 — 13 Desember 2026
+
+- Ringkasan baru dengan ilustrasi Saku, saldo dan arus uang dalam satu kartu, serta akses cepat untuk pemasukan, pengeluaran, dan pindah uang.
+- Tombol tambah di tengah navigasi HP, animasi yang mengikuti pengaturan pengurangan gerakan, dan tema gelap otomatis.
+- Ikon mata menyamarkan nominal di Ringkasan, Riwayat, dan Rekap. Pilihan diingat di browser. Formulir dan backup tetap berisi nilai asli.
+- Grafik kategori interaktif dan grafik perbandingan pengeluaran. Untuk bulan berjalan, grafik membandingkan tanggal yang sama sampai hari terakhir yang tersedia di kedua bulan. Kartu total tetap mencakup seluruh catatan bulan terpilih.
+- Saldo, anggaran kumulatif 50/30/20, dan format backup versi 2 dipertahankan.
+
 ## 0.1.2 — 12 Desember 2026
 
 - Pilihan bulan dan tahun rekap dipisah; tombol navigasi berada di baris tersendiri pada layar kecil agar tidak bertumpuk di iPhone.

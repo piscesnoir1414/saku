@@ -1,9 +1,11 @@
-import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah, localDate, summarize, monthlyReport, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
+import { APP_VERSION, WALLETS, walletOf, GROUPS, CATEGORIES, categoryOf, rupiah as formatRupiah, localDate, summarize, monthlyReport, sortTransactions, validateTransaction, normalizeState, validateOpeningBalances, parseBackup } from './domain.js';
 import { openDatabase, loadState, saveState } from './storage.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const paths = {
+  eye: '<path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  hidden: '<path d="m3 3 18 18M10 5Q17 4 22 12l-3 4m-3 2Q8 22 2 12l4-5"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2m4 0h2m-8 3h2"/>',
   'chevron-left': '<path d="m15 6-6 6 6 6"/>',
   'chevron-right': '<path d="m9 6 6 6-6 6"/>',
@@ -36,6 +38,30 @@ $$('[data-app-version]').forEach(element => { element.textContent = `v${APP_VERS
 let state = normalizeState({ transactions: [] });
 let ready = false, formType = 'expense', editingId = null, toastTimer;
 let reportMonth = localDate().slice(0, 7), reportLimit = 50, followCurrentMonth = true;
+const privacyKey = 'saku-hide-amounts';
+let masked = false;
+try { masked = localStorage.getItem(privacyKey) === 'true'; } catch { /* Session only. */ }
+const rupiah = value => masked ? '••••••' : formatRupiah(value);
+function updateEyes() {
+  for (const button of $$('.eye')) {
+    button.innerHTML = icon(masked ? 'hidden' : 'eye');
+    button.title = masked ? 'Tampilkan nominal' : 'Sembunyikan nominal';
+    button.setAttribute('aria-label', button.title);
+    button.onclick = () => {
+      masked = !masked;
+      try { localStorage.setItem(privacyKey, String(masked)); } catch { /* Session only. */ }
+      updateEyes();
+      render();
+    };
+  }
+}
+updateEyes();
+window.addEventListener('storage', event => {
+  if (event.key !== privacyKey) return;
+  masked = event.newValue === 'true';
+  updateEyes();
+  render();
+});
 $('#report-month').innerHTML = Array.from({ length: 12 }, (_, index) => {
   const value = String(index + 1).padStart(2, '0');
   const label = new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date(2026, index, 1));
@@ -43,7 +69,6 @@ $('#report-month').innerHTML = Array.from({ length: 12 }, (_, index) => {
 }).join('');
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('saku-updates') : null;
 const dateLabel = (value, options = { day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat('id-ID', options).format(new Date(`${value}T12:00:00`));
-$('#today-label').textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase();
 
 function toast(message) {
   clearTimeout(toastTimer);
@@ -99,6 +124,46 @@ function renderHistory() {
 const monthLabel = month => dateLabel(`${month}-01`, { month: 'long', year: 'numeric' });
 const percentage = value => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(value);
 
+function drawPeriod({ month, previousMonth, period: {day, current, previous} }) {
+  const limit = Math.max(current.expense, previous.expense, 1);
+  const bar = (key, row) => `<div class="chart-bar"><div><span>${monthLabel(key)}</span><b>${row.count ? rupiah(row.expense) : 'Tanpa catatan'}</b></div><div class="chart-line"><i style="width:${100 * row.expense / limit}%"></i></div></div>`;
+  const delta = current.expense - previous.expense;
+  const comparison = !previous.count || !current.count ? 'Belum ada catatan di salah satu periode.'
+    : !delta ? 'Pengeluaran sama di kedua periode.'
+    : `${delta > 0 ? 'Naik' : 'Turun'} ${rupiah(Math.abs(delta))}${previous.expense ? ` (${percentage(Math.abs(delta / previous.expense * 100))}%)` : ''} dari periode sebelumnya.`;
+  const range = day ? `Tanggal ${day === 1 ? '1' : `1–${day}`} di kedua bulan` : 'Dua bulan penuh';
+  $('#period-chart').innerHTML = `<p class="muted">${range}</p>${bar(previousMonth,previous)}${bar(month,current)}<p class="delta">${comparison}</p>`;
+}
+
+let selectedCategory = '';
+function drawCategories({ expense, categories }) {
+  const chart = $('#category-chart');
+  if (!expense) {
+    chart.innerHTML = '<div class="chart-empty"><div class="donut" aria-hidden="true"><span>—</span></div><p class="muted">Grafik muncul setelah ada pengeluaran atau biaya admin.</p></div>';
+    return;
+  }
+  const palette = ['#23755e','#e6ad4a','#9c87ce','#86bda9','#df8877','#528bb6'];
+  const colors = categories.map((_, i) => palette[i] || `hsl(${(i * 137) % 360} 50% 57%)`);
+  let total = 0;
+  const stops = categories.map(({amount}, i) => {
+    const start = total;
+    total += amount;
+    return `${colors[i]} ${start / expense * 100}% ${total / expense * 100}%`;
+  });
+  chart.innerHTML = `<div class="category-layout"><div class="donut" aria-hidden="true"><span></span></div><div class="legend">${categories.map(({name,amount},i) => `<button style="--swatch:${colors[i]}"><span>${escapeHTML(name)}</span><b>${percentage(amount / expense * 100)}%</b></button>`).join('')}</div></div><div class="delta" aria-live="polite"></div>`;
+  const donut = chart.querySelector('.donut');
+  donut.style.background = `conic-gradient(${stops.join(',')})`;
+  const buttons = chart.querySelectorAll('button');
+  const choose = category => {
+    selectedCategory = category.name;
+    buttons.forEach((button,i) => button.setAttribute('aria-pressed', String(categories[i] === category)));
+    donut.firstElementChild.textContent = `${percentage(category.amount / expense * 100)}%`;
+    chart.querySelector('.delta').textContent = `${category.name} · ${rupiah(category.amount)}`;
+  };
+  buttons.forEach((button,i) => { button.onclick = () => choose(categories[i]); });
+  choose(categories.find(c => c.name === selectedCategory) || categories[0]);
+}
+
 function renderReport() {
   if (followCurrentMonth) {
     const current = localDate().slice(0, 7);
@@ -110,8 +175,10 @@ function renderReport() {
   $('#report-year').value = year;
   $('#report-year').removeAttribute('aria-invalid');
   const report = monthlyReport(state.transactions, reportMonth);
+  drawPeriod(report);
+  drawCategories(report);
   $('#report-heading').textContent = monthLabel(reportMonth);
-  $('#report-period-note').textContent = reportMonth === localDate().slice(0, 7) ? 'Bulan berjalan · rekap sementara, mengikuti catatan yang sudah masuk.' : 'Dihitung dari seluruh catatan bertanggal pada bulan ini.';
+  $('#report-period-note').textContent = report.period.day ? 'Kartu membandingkan seluruh catatan tiap bulan. Grafik batang membandingkan jumlah hari yang sama.' : 'Dihitung dari seluruh catatan bertanggal pada bulan ini.';
   $('#report-prev').disabled = reportMonth === '1900-01';
   $('#report-next').disabled = reportMonth === '9999-12';
   $('#report-income').textContent = rupiah(report.income);
@@ -122,12 +189,12 @@ function renderReport() {
     const { difference, percent, previous } = report.comparison[key];
     const before = monthLabel(report.previousMonth);
     const text = !report.previousCount ? `Belum ada catatan ${before} untuk pembanding.`
-      : !difference ? `Sama dengan ${before}${previous ? '.' : ' (Rp0).'}`
-      : percent === null ? `Naik ${rupiah(difference)} dari Rp0 pada ${before}; persentase belum tersedia.`
+      : !difference ? `Sama dengan ${before}${previous ? '.' : ` (${rupiah(0)}).`}`
+      : percent === null ? `Naik ${rupiah(difference)} dari ${rupiah(0)} pada ${before}; persentase belum tersedia.`
       : `${difference > 0 ? 'Naik' : 'Turun'} ${rupiah(Math.abs(difference))} (${percentage(Math.abs(percent))}%) dibanding ${before}.`;
     $(`#report-${key}-compare`).textContent = text;
   }
-  $('#report-groups').innerHTML = report.groups.map(group => `<article class="report-group ${group.id}"><div class="report-group-heading"><span class="budget-icon">${icon(group.icon)}</span><h3>${group.name}</h3><span>${percentage(group.percent)}%</span></div><strong>${rupiah(group.used)}</strong><div class="progress-track" role="progressbar" aria-label="${group.name}, bagian pengeluaran" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${group.percent.toFixed(1)}"><span style="width:${group.percent}%"></span></div></article>`).join('');
+  $('#report-groups').innerHTML = report.groups.map(group => `<article class="report-group ${group.id}"><div class="report-group-heading"><span class="budget-icon">${icon(group.icon)}</span><h3>${group.name}</h3><span>${percentage(group.percent)}%</span></div><strong data-money>${rupiah(group.used)}</strong><div class="progress-track" role="progressbar" aria-label="${group.name}, bagian pengeluaran" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${group.percent.toFixed(1)}"><span style="width:${group.percent}%"></span></div></article>`).join('');
   const largest = report.groups.filter(group => group.used && group.used === Math.max(...report.groups.map(item => item.used)));
   $('#report-largest').textContent = largest.length ? `Pengeluaran terbesar: ${largest.map(group => group.name).join(' dan ')} · ${rupiah(largest[0].used)}${largest.length > 1 ? ' masing-masing' : ''}.` : 'Belum ada pengeluaran pada bulan ini.';
   $('#report-count').textContent = `${report.records.length} catatan · termasuk pindah uang; nominal pindah uang tidak masuk total bulanan.`;
@@ -140,6 +207,7 @@ function selectReportMonth(month, follow = false) {
   catch (error) { $('#report-error').textContent = error.message; return; }
   $('#report-error').textContent = '';
   reportMonth = month;
+  selectedCategory = '';
   followCurrentMonth = follow;
   reportLimit = 50;
   renderReport();
@@ -168,7 +236,7 @@ for (const [id, step] of [['report-prev', -1], ['report-next', 1]]) {
     selectReportMonth(localDate(date).slice(0, 7));
   };
 }
-$('#report-more').onclick = () => { reportLimit += 50; renderReport(); };
+$('#report-more').onclick = () => { reportLimit += 50; renderReport(); scheduleMoneyFit(); };
 
 // Measure the actual text in the available space, with one size for each set.
 let moneyFrame;
@@ -199,6 +267,7 @@ window.addEventListener('resize', scheduleMoneyFit);
 document.fonts?.ready.then(scheduleMoneyFit);
 
 function render() {
+  $('#today-label').textContent = dateLabel(localDate(), {weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const summary = summarize(state.transactions, state.openingBalances);
   $('#wallet-grid').innerHTML = summary.wallets.map(wallet => `<article class="wallet-card ${wallet.id}"><span class="wallet-icon">${icon(wallet.icon)}</span><h3>${wallet.name}</h3><strong data-money class="${wallet.balance < 0 ? 'negative' : ''}">${rupiah(wallet.balance)}</strong></article>`).join('');
   $('#wallet-review').hidden = !state.walletReviewNeeded;
@@ -210,7 +279,7 @@ function render() {
   $('#budget-grid').innerHTML = summary.groups.map(group => {
     const over = group.remaining < 0;
     const progress = group.allocated ? Math.min(100, Math.round(group.used / group.allocated * 100)) : group.used ? 100 : 0;
-    return `<article class="budget-card ${group.id} ${over ? 'over-budget' : ''}"><div class="budget-top"><span class="budget-icon">${icon(group.icon)}</span><span class="budget-percent">${group.percent}%</span></div><h3>${group.name}</h3><p class="budget-description">${group.description}</p><div class="budget-amount"><strong>${rupiah(Math.abs(group.remaining))}</strong><span>${over ? 'melewati anggaran' : 'sisa anggaran'}</span></div><div class="progress-track" role="progressbar" aria-label="${group.name} terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div><div class="budget-numbers"><span>${group.id === 'savings' ? 'Disisihkan' : 'Terpakai'} <b>${rupiah(group.used)}</b></span><span>Alokasi <b>${rupiah(group.allocated)}</b></span></div></article>`;
+    return `<article class="budget-card ${group.id} ${over ? 'over-budget' : ''}"><div class="budget-top"><span class="budget-icon">${icon(group.icon)}</span><span class="budget-percent">${group.percent}%</span></div><h3>${group.name}</h3><p class="budget-description">${group.description}</p><div class="budget-amount"><strong data-money>${rupiah(Math.abs(group.remaining))}</strong><span>${over ? 'melewati anggaran' : 'sisa anggaran'}</span></div><div class="progress-track" role="progressbar" aria-label="${group.name} terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div><div class="budget-numbers"><span>${group.id === 'savings' ? 'Disisihkan' : 'Terpakai'} <b>${rupiah(group.used)}</b></span><span>Alokasi <b>${rupiah(group.allocated)}</b></span></div></article>`;
   }).join('');
   $('#recent-list').innerHTML = transactionRows(sortTransactions(state.transactions).slice(0, 5));
   $('#backup-status').textContent = state.lastBackup ? `Backup diunduh: ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(state.lastBackup))}. Pastikan file tersimpan di tempat aman.` : 'Belum pernah membuat backup di perangkat ini.';
@@ -222,6 +291,7 @@ function render() {
 function changeView(view) {
   if (!['ringkasan', 'riwayat', 'rekap', 'data'].includes(view)) view = 'ringkasan';
   $$('.view').forEach(element => { element.hidden = element.id !== `view-${view}`; });
+  $('.topbar .eye').hidden = view === 'ringkasan' || view === 'data';
   $$('[data-view]').forEach(element => { element.classList.toggle('active', element.dataset.view === view); element.setAttribute('aria-current', element.dataset.view === view ? 'page' : 'false'); });
   $('#page-label').textContent = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', rekap: 'Rekap bulanan', data: 'Data & backup' }[view];
   if (view === 'rekap') renderReport();
