@@ -566,15 +566,36 @@ function showWalletDialog(title, markup) {
   if (!walletDialog.open) walletDialog.showModal();
 }
 
+function canMigrateBank() {
+  return ['pending', 'skipped'].includes(state.walletMigration.status) && !accountOf('bank')?.archived;
+}
+
+function openWalletArchive() {
+  const archived = state.wallets.filter(wallet => wallet.archived);
+  if (!archived.length) return walletDialog.close();
+  showWalletDialog('Akun diarsipkan', `<div class="account-list" id="wallet-archive">${archived.map(wallet => `
+    <article class="account-row">
+      <span class="account-logo">${walletLogo(wallet)}</span>
+      <span class="account-meta"><b>${escapeHTML(walletLabel(wallet))}</b><small>${providerOf(wallet.provider)?.name || 'Bank lama'}</small></span>
+      <button class="text-button" data-restore-wallet="${wallet.id}">Pulihkan</button>
+    </article>`).join('')}</div>`);
+}
+
 function walletGroupMarkup(groupID) {
   const group = WALLET_GROUPS.find(item => item.id === groupID);
-  const accounts = state.wallets.filter(wallet => wallet.group === groupID);
+  const accounts = state.wallets.filter(wallet => wallet.group === groupID && !wallet.archived);
   return `${groupID !== 'cash' ? `<div class="wallet-dialog-actions"><button class="button button-primary" data-add-wallet="${groupID}">${icon('plus')} Tambah akun ${group.name}</button></div>` : ''}
     <div class="account-list">${accounts.map(wallet => {
       const balance = accountBalance(state, wallet.id);
-      return `<article class="account-row ${wallet.archived ? 'archived' : ''}"><span class="account-logo">${walletLogo(wallet)}</span><span class="account-meta"><b>${escapeHTML(wallet.name)}</b><small>${wallet.archived ? 'Diarsipkan · riwayat tetap tersimpan' : `${providerOf(wallet.provider)?.name || 'Akun khusus'}${state.wallets.some(item=>item.id!==wallet.id&&item.name===wallet.name) ? ` · ${wallet.id}` : ''}${wallet.id === 'bank' && state.walletMigration.status !== 'done' ? ' · saldo lama' : ''}`}</small></span><strong class="${balance < 0 ? 'negative' : ''}">${rupiah(balance)}</strong><div class="account-actions">${wallet.archived ? `<button class="text-button" data-restore-wallet="${wallet.id}">Pulihkan</button>` : `<button class="text-button" data-adjust-wallet="${wallet.id}">Sesuaikan saldo</button>${wallet.group !== 'cash' ? `<button class="text-button" data-archive-wallet="${wallet.id}" ${balance !== 0 ? 'disabled title="Saldo harus Rp0"' : ''}>Arsipkan</button>` : ''}`}</div></article>`;
-    }).join('') || '<p class="muted">Belum ada akun. Tambahkan akun pertama untuk mulai mencatat.</p>'}</div>
-    ${state.walletMigration.status === 'pending' || state.walletMigration.status === 'skipped' ? `<div class="wallet-dialog-actions"><button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button></div>` : ''}`;
+      const duplicate = accounts.some(item => item.id !== wallet.id && item.name === wallet.name);
+      return `<article class="account-row">
+        <span class="account-logo">${walletLogo(wallet)}</span>
+        <span class="account-meta"><b>${escapeHTML(wallet.name)}</b><small>${providerOf(wallet.provider)?.name || 'Bank'}${duplicate ? ` · ${wallet.id}` : ''}${wallet.id === 'bank' && canMigrateBank() ? ' · saldo lama' : ''}</small></span>
+        <strong class="${balance < 0 ? 'negative' : ''}">${rupiah(balance)}</strong>
+        <div class="account-actions"><button class="text-button" data-adjust-wallet="${wallet.id}">Sesuaikan saldo</button>${wallet.group !== 'cash' ? `<button class="text-button" data-archive-wallet="${wallet.id}" ${balance !== 0 ? 'disabled title="Saldo harus Rp0"' : ''}>Arsipkan</button>` : ''}</div>
+      </article>`;
+    }).join('') || '<p class="muted">Belum ada akun aktif.</p>'}</div>
+    ${groupID === 'bank' && canMigrateBank() ? `<div class="wallet-dialog-actions"><button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button></div>` : ''}`;
 }
 
 function openWalletGroup(groupID) {
@@ -588,7 +609,7 @@ function openWalletManager() {
   showWalletDialog('Kelola akun dompet', `<div class="wallet-manager-groups">${WALLET_GROUPS.map(group => {
     const total = summarize(state.transactions,state.openingBalances,state.wallets).walletGroups.find(item=>item.id===group.id);
     return `<button class="wallet-manager-group" data-wallet-group="${group.id}"><span class="wallet-icon">${icon(group.icon)}</span><span><b>${group.name}</b><small>${state.wallets.filter(wallet=>wallet.group===group.id&&!wallet.archived).length} akun aktif</small></span><strong>${rupiah(total.balance)}</strong><span>›</span></button>`;
-  }).join('')}</div>${state.walletMigration.status === 'pending' || state.walletMigration.status === 'skipped' ? `<button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button>` : ''}`);
+  }).join('')}</div>${canMigrateBank() ? `<button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button>` : ''}`);
   walletDialog.dataset.group = '';
 }
 
@@ -678,6 +699,7 @@ function openWalletMigration() {
 $('#close-wallet-dialog').onclick=()=>walletDialog.close();
 $('#wallet-grid').onclick=event=>{const group=event.target.closest('[data-wallet-group]')?.dataset.walletGroup;if(group)openWalletGroup(group);};
 $('#manage-wallets-button').onclick=$('#settings-wallets').onclick=openWalletManager;
+$('#settings-archive').onclick = openWalletArchive;
 $('#settings-migration').onclick=$('#start-wallet-migration').onclick=()=>openWalletMigration();
 $('#wallet-review').querySelector('#start-wallet-migration').onclick=()=>openWalletMigration();
 walletDialog.addEventListener('click',async event=>{
@@ -686,8 +708,20 @@ walletDialog.addEventListener('click',async event=>{
   if(button.dataset.addWallet)return openAddWallet(button.dataset.addWallet);
   if(button.dataset.adjustWallet)return openWalletAdjustment(button.dataset.adjustWallet);
   if(button.hasAttribute('data-migrate-bank'))return openWalletMigration();
-  if(button.dataset.restoreWallet){try{await commit(latest=>restoreWallet(latest,button.dataset.restoreWallet));toast('Akun dipulihkan.');}catch(error){toast(error.message);}return openWalletManager();}
-  if(button.dataset.archiveWallet){const wallet=accountOf(button.dataset.archiveWallet);if(!await confirmAction('Arsipkan akun?',`${wallet.name} memiliki saldo Rp0. Riwayatnya tetap tersimpan dan akun bisa dipulihkan kapan saja.`,'Arsipkan'))return;try{await commit(latest=>archiveWallet(latest,wallet.id));toast('Akun diarsipkan. Riwayat tetap tersimpan.');}catch(error){toast(error.message);}return openWalletGroup(wallet.group);}
+  if (button.dataset.restoreWallet) {
+    try {
+      await commit(latest => restoreWallet(latest, button.dataset.restoreWallet));
+      toast('Akun dipulihkan.');
+    } catch (error) { toast(error.message); }
+  }
+  if (button.dataset.archiveWallet) {
+    const wallet = accountOf(button.dataset.archiveWallet);
+    if (!await confirmAction('Arsipkan akun?', `${wallet.name} akan hilang dari daftar akun aktif. Riwayat tetap tersimpan. Kamu bisa memulihkannya lewat Pengaturan → Akun diarsipkan.`, 'Arsipkan')) return;
+    try {
+      await commit(latest => archiveWallet(latest, wallet.id));
+      toast('Akun diarsipkan. Riwayat tetap tersimpan.');
+    } catch (error) { toast(error.message); }
+  }
 });
 
 function render() {
@@ -699,8 +733,11 @@ function render() {
   renderPlans();
   renderWalletCards(summary);
   walletFilterChoices($('#filter-wallet'));
-  $('#wallet-review').hidden = state.walletMigration.status !== 'pending';
-  $('#settings-migration').hidden = !['pending','skipped'].includes(state.walletMigration.status);
+  $('#settings-archive').hidden = !state.wallets.some(wallet => wallet.archived);
+  if (walletDialog.open && $('#wallet-archive')) openWalletArchive();
+  else if (walletDialog.open && walletDialog.querySelector('.account-list')) openWalletGroup(walletDialog.dataset.group);
+  $('#wallet-review').hidden = !canMigrateBank() || state.walletMigration.status !== 'pending';
+  $('#settings-migration').hidden = !canMigrateBank();
   $('#wallet-warning').hidden = !summary.wallets.some(wallet => wallet.balance < 0);
   $('#balance').textContent = rupiah(summary.balance);
   $('#income-total').textContent = rupiah(summary.income);

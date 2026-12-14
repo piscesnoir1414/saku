@@ -1,5 +1,10 @@
 # Riwayat versi Saku
 
+## 0.9.1 — 15 Desember 2026 · Daftar akun aktif
+
+- Daftar Bank dan E-Wallet hanya menampilkan akun aktif. Bank lama yang sudah diarsipkan saat migrasi otomatis tersembunyi.
+- Buka **Pengaturan → Akun diarsipkan** untuk memulihkan akun. Saldo dan riwayat transaksi tetap tersimpan.
+
 ## 0.9.0 — 14 Desember 2026 · Multi-Wallet
 
 - Beranda merangkum saldo dalam tiga kartu tetap: Cash, seluruh E-Wallet, dan seluruh Bank. Buka rincian untuk mengelola beberapa akun, termasuk lebih dari satu rekening dari penyedia yang sama.

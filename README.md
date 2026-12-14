@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.9.0</a>
+  <a href="CHANGELOG.md">Changelog · v0.9.1</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across three groups: **Cash, E-Wallet, and Bank**. Add multiple Indonesian providers or your own accounts, then see balances together or individually. The interface is in Bahasa Indonesia.
@@ -24,7 +24,9 @@ Di HP, tombol **+** berada di tengah navigasi bawah. Ketuk roda gigi di kanan at
 
 **Contoh isi saldo e-wallet:** kamu memindahkan Rp100.000 dari BCA Gaji ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo BCA berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
 
-**Koreksi saldo:** buka **Kelola akun → Sesuaikan saldo**, lalu isi nominal sebenarnya. Saku mencatat selisih di Riwayat tanpa memengaruhi laporan pemasukan, pengeluaran, atau anggaran. Akun E-Wallet dan Bank dapat diarsipkan saat saldonya tepat Rp0; riwayat tetap tersimpan.
+**Koreksi saldo** lewat **Kelola akun → Sesuaikan saldo**, lalu isi nominal sebenarnya. Saku mencatat selisih di Riwayat tanpa memengaruhi laporan pemasukan, pengeluaran, atau anggaran.
+
+**Arsipkan** akun E-Wallet atau Bank saat saldonya tepat Rp0. Akun langsung hilang dari daftar aktif dan riwayatnya tetap tersimpan. Untuk menampilkannya kembali, buka **Pengaturan → Akun diarsipkan → Pulihkan**.
 
 > [!IMPORTANT]
 > **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Periksa file JSON di folder unduhan atau Files, lalu ketuk **Sudah tersimpan**.

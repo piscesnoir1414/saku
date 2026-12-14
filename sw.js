@@ -1,4 +1,4 @@
-const CACHE = 'saku-shell-0.9.0';
+const CACHE = 'saku-shell-0.9.1';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './personalization.js', './data.js', './data-view.js', './domain.js', './storage.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon-48.png', ...['dana','gopay','shopeepay','ovo','linkaja','bca','bri','mandiri','bni','bsi','cimb','seabank','jago','blu','superbank'].map(name => `./icons/${name}.png`)];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
