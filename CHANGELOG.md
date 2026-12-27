@@ -1,5 +1,13 @@
 # Riwayat versi Saku
 
+## 0.9.3 — 27 Desember 2026 · Saldo, riwayat transfer, dan backup
+
+- Riwayat tetap menampilkan transfer masuk. Hanya akun pengirim yang menanggung biaya admin di ringkasan dan filter Kebutuhan pokok. Penyesuaian saldo kini menampilkan nama akun.
+- Jika saldo akun berubah selama pengisian penyesuaian, Saku meminta kamu memeriksa ulang selisihnya. Formulir saldo awal juga mendeteksi perubahan data di tab lain.
+- Impor CSV menandai penyesuaian dengan kolom Perubahan saldo kosong atau terlewat. Untuk nominal 500, gunakan -500 untuk pengurangan dan 500 atau +500 untuk penambahan.
+- Pemulihan backup JSON menerima file hingga 128 MB agar riwayat panjang dengan banyak teks bisa dipulihkan. Batas CSV tetap 25 MB. Format backup tetap versi 4.
+- Saat memasang pembaruan, Saku mengunduh ulang berkas aplikasi agar cache offline versi baru tidak terisi berkas lama dari browser.
+
 ## 0.9.2 — 27 Desember 2026 · Pencocokan akun CSV
 
 - Ekspor CSV menambahkan penyedia dan ID bila nama akun sulit dibedakan, termasuk perbedaan huruf besar, spasi, dan nama yang sama dengan ID akun lain.

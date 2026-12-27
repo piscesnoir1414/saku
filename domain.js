@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.9.2';
+export const APP_VERSION = '0.9.3';
 export const DATA_SCHEMA_VERSION = 4;
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
@@ -379,10 +379,12 @@ export function accountBalance(state, id) {
   return summarize(state.transactions, state.openingBalances, state.wallets).wallets.find(wallet => wallet.id === id).balance;
 }
 
-export function adjustWalletBalance(state, id, actual, { date = localDate(), transactionID = globalThis.crypto?.randomUUID?.(), createdAt = Date.now() } = {}) {
+export function adjustWalletBalance(state, id, actual, { expectedBalance, date = localDate(), transactionID = globalThis.crypto?.randomUUID?.(), createdAt = Date.now() } = {}) {
   if (walletOf(id, state.wallets)?.archived !== false) throw new Error('Pilih akun aktif.');
   if (!Number.isSafeInteger(actual) || actual < -MAX_AMOUNT || actual > MAX_AMOUNT) throw new Error('Saldo sebenarnya harus berupa rupiah bulat antara -Rp1 triliun dan Rp1 triliun.');
-  const delta = actual - accountBalance(state, id);
+  const balance = accountBalance(state, id);
+  if (expectedBalance !== undefined && balance !== expectedBalance) throw new Error('Saldo akun berubah. Buka ulang penyesuaian untuk memeriksa selisih terbaru.');
+  const delta = actual - balance;
   if (!delta) throw new Error('Saldo sudah sesuai. Tidak ada penyesuaian untuk dicatat.');
   const transaction = validateTransaction({ id: transactionID, type: 'adjustment', amount: Math.abs(delta), delta, wallet: id, date, note: 'Penyesuaian saldo', createdAt }, state.wallets);
   return normalizeState({ ...state, transactions: [...state.transactions, transaction] });

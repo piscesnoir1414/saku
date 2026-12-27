@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.9.2</a>
+  <a href="CHANGELOG.md">Changelog · v0.9.3</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across three groups: **Cash, E-Wallet, and Bank**. Add multiple Indonesian providers or your own accounts, then see balances together or individually. The interface is in Bahasa Indonesia.
@@ -24,7 +24,7 @@ Di HP, tombol **+** berada di tengah navigasi bawah. Ketuk roda gigi di kanan at
 
 **Contoh isi saldo e-wallet:** kamu memindahkan Rp100.000 dari BCA Gaji ke GoPay dengan biaya admin Rp1.000. Pilih **Pindah uang**, isi nominal Rp100.000 dan biaya Rp1.000. Saldo BCA berkurang Rp101.000, GoPay bertambah Rp100.000, dan hanya Rp1.000 yang masuk pengeluaran.
 
-**Koreksi saldo** lewat **Kelola akun → Sesuaikan saldo**, lalu isi nominal sebenarnya. Saku mencatat selisih di Riwayat tanpa memengaruhi laporan pemasukan, pengeluaran, atau anggaran.
+**Koreksi saldo** lewat **Kelola akun → Sesuaikan saldo**, lalu isi nominal sebenarnya. Saku mencatat selisih di Riwayat tanpa memengaruhi laporan pemasukan, pengeluaran, atau anggaran. Jika saldo berubah saat formulir terbuka, buka ulang formulir untuk memeriksa selisih terbaru.
 
 **Arsipkan** akun E-Wallet atau Bank saat saldonya tepat Rp0. Akun langsung hilang dari daftar aktif dan riwayatnya tetap tersimpan. Untuk menampilkannya kembali, buka **Pengaturan → Akun diarsipkan → Pulihkan**.
 
@@ -39,7 +39,11 @@ Di [Data & backup](https://piscesnoir1414.github.io/saku/#data), lihat waktu bac
 
 **Excel atau Sheets.** Simpan satu lembar sebagai CSV UTF-8 dengan pemisah koma atau titik koma. Pilih **Impor CSV** dan cocokkan tanggal, jenis, nominal serta akun. Pemasukan memerlukan sumber, pengeluaran memerlukan kategori, dan transfer memerlukan tujuan. Periksa format angka dan tanggal pada contoh baris. Ekspor transaksi memuat satu baris per transaksi, termasuk transfer, biaya admin, dan penyesuaian saldo. CSV ringkasan dari Laporan hanya untuk analisis.
 
-**Akun dengan nama mirip.** Jika satu nama cocok dengan beberapa akun, pilih akun asal dan tujuan berdasarkan penyedia dan ID. Pilihan berlaku untuk semua baris dengan nama yang sama di kolom itu. Jika baris-baris tersebut merujuk ke akun berbeda, perbaiki CSV terlebih dahulu. Untuk penyesuaian saldo, isi Nominal dengan nilai positif dan Perubahan saldo dengan nilai yang sama beserta tandanya, misalnya 500 dan -500.
+**Akun dengan nama mirip.** Jika satu nama cocok dengan beberapa akun, pilih akun asal dan tujuan berdasarkan penyedia dan ID. Pilihan berlaku untuk semua baris dengan nama yang sama di kolom itu. Jika baris-baris tersebut merujuk ke akun berbeda, perbaiki CSV terlebih dahulu.
+
+**Penyesuaian saldo di CSV.** Isi kedua kolom **Nominal** dan **Perubahan saldo**. Misalnya, untuk mengurangi saldo Rp500, isi `500` dan `-500`. Untuk menambah Rp500, isi `500` dan `+500` atau `500` dan `500`. Saku menandai baris yang belum lengkap agar bisa diperbaiki sebelum diimpor.
+
+**Ukuran file.** Batas impor adalah 128 MB untuk backup JSON dan 25 MB untuk CSV, hingga 50.000 transaksi.
 
 **Duplikat.** ID yang sama dengan isi sama dilewati. Tinjau transaksi mirip dan konflik sebelum mengimpor. Saat mencatat manual, Saku mengingatkan jika ada catatan serupa dalam lima menit terakhir. Pilih **Periksa transaksi duplikat** untuk meninjau seluruh riwayat. Centang hanya transaksi yang ingin dihapus dan periksa perubahan saldo sebelum menyetujui.
 

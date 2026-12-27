@@ -4,6 +4,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byID = rows => new Map(rows.map(r => [r.id, r]));
 const day = date => Date.parse(localDate(new Date(date))) / 86400000;
 
+// A full backup can contain 50,000 records with multibyte notes and sources.
+export function checkImportSize(bytes, format) {
+  const limit = format === 'json' ? 128 : 25;
+  if (bytes > limit * 1024 * 1024) throw new Error(`Pilih file ${format.toUpperCase()} maksimal ${limit} MB.`);
+}
+
 // Keep backup bookkeeping on the device, outside the portable backup.
 export function backupJSON({ backup, lastBackup, ...data }, exportedAt) {
   return JSON.stringify({ ...data, app: 'saku', version: 4, appVersion: APP_VERSION, exportedAt });
@@ -202,8 +208,9 @@ function amount(value, format) {
   return Number(text);
 }
 function signedAmount(value, format) {
-  const text = value.replace(/^\s+|\s+$/g, '');
-  return (text.startsWith('-') ? -1 : 1) * amount(text.replace(/^-/, ''), format);
+  const text = value.trim();
+  if (!text) throw new Error('Isi Perubahan saldo untuk penyesuaian. Gunakan tanda minus jika saldo berkurang.');
+  return (text.startsWith('-') ? -1 : 1) * amount(text.replace(/^[+-]/, ''), format);
 }
 function csvDate(value, format) {
   const parts = value.split(/[./-]/);
@@ -245,7 +252,7 @@ export function mapCSV(csv, mapping, { dates, numbers, aliases = new Map(), wall
       row.createdAt = row.createdAt ? Number(row.createdAt) : Date.now();
       row.amount = amount(row.amount, numbers);
       if (row.type === 'adjustment') {
-        row.delta = signedAmount(String(row.delta || row.amount), numbers);
+        row.delta = signedAmount(row.delta, numbers);
       }
       row.fee = row.fee ? amount(row.fee, numbers) : 0;
       if (row.type !== 'transfer' && row.fee) throw new Error('Biaya admin hanya untuk transfer.');

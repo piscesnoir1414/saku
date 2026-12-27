@@ -1,5 +1,5 @@
 import { CATEGORIES, categoryOf, walletOf, localDate, summarize, sortTransactions, readBackup } from './domain.js';
-import { backupJSON, confirmSaved, reminder, checkPreview, restoreState, reviewRows, duplicateGroups, transactionCSV, csvWallets, columns, types, parseCSV, mapCSV } from './data.js';
+import { backupJSON, confirmSaved, reminder, checkPreview, checkImportSize, restoreState, reviewRows, duplicateGroups, transactionCSV, csvWallets, columns, types, parseCSV, mapCSV } from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const timestamp = value => new Intl.DateTimeFormat('id-ID', { dateStyle:'medium', timeStyle:'short' }).format(new Date(value));
@@ -187,6 +187,7 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
 
   function mapFile(csv) {
     open('Cocokkan kolom', `<p>${csv.lines.length} baris · Kolom bertanda * wajib diisi. Gunakan CSV UTF-8 dari Excel atau Sheets.</p>
+      <p>Untuk penyesuaian saldo, isi Nominal dan Perubahan saldo. Contoh untuk pengurangan Rp500, gunakan 500 dan -500.</p>
       <div class="data-fields" id="mapping">${Object.entries(columns).map(([key, title])=>`<label class="field">${title[0]}${['date','wallet','amount','type'].includes(key)?' *':''}<select data-map="${key}"><option value="-1">Abaikan</option>${csv.headers.map((h,i)=>`<option value="${i}" ${csv.mapping[key]===i?'selected':''}>${i+1}. ${html(h)}</option>`).join('')}</select></label>`).join('')}
       <label class="field">Urutan tanggal<select id="csv-dates"><option value="">TTTT-BB-HH</option><option value="dmy">Hari / Bulan / Tahun</option><option value="mdy">Bulan / Hari / Tahun</option></select></label>
       <label class="field">Format angka<select id="csv-numbers"><option value="">Rupiah bulat (10000)</option><option value="id">Indonesia (10.000,00)</option><option value="en">Inggris (10,000.00)</option></select></label></div>
@@ -325,7 +326,7 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
       target.value = '';
       if (!file) return;
       try {
-        if (file.size > 25*1024*1024) throw new Error('Pilih file maksimal 25 MB.');
+        checkImportSize(file.size, json ? 'json' : 'csv');
         if (!json && /\.xlsx?$/i.test(file.name)) throw new Error('Simpan lembar Excel sebagai CSV UTF-8 terlebih dahulu.');
         const text = await file.text();
         if (!json) return mapFile(parseCSV(text));
