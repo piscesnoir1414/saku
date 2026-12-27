@@ -1,5 +1,9 @@
 # Riwayat versi Saku
 
+## 0.10.2 — 27 Desember 2026 · Kandidat rilis
+
+- Saat Saku dibuka dari Layar Utama iPhone, latar dapat menyambung hingga ke balik jam, sinyal dan baterai. Sapaan, tombol dan formulir tetap di bawah bilah status. Tampilan di tab Safari mengikuti pengaturan browser.
+
 ## 0.10.1 — 27 Desember 2026 · Kandidat rilis
 
 - “Rp” tetap satu baris dan sejajar dengan angka pada kolom nominal transaksi dan target tabungan, termasuk di layar kecil.

@@ -310,6 +310,8 @@ dialog .confirm-actions{flex-wrap:wrap}
 /* Liquid Glass V2 — the coloured light is behind the page, never over the numbers. */
 :root {
   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Variable','Segoe UI',sans-serif;
+  --safe-top:env(safe-area-inset-top,0px);
+  scroll-padding-top:var(--safe-top);
   -webkit-font-smoothing:antialiased;letter-spacing:-.018em;
   --bg:#f4f7fb;--text:#101d30;--muted:#46576b;--line:#20396020;--sky-top:#ecf7ff;
   --glass:#ffffff54;--nav:#f9fdffac;--panel:#ffffff94;--edge:#ffffffb8;--shine:#ffffff69;
@@ -328,9 +330,21 @@ dialog .confirm-actions{flex-wrap:wrap}
 :root:not([data-accent=original]){--lens:var(--tinted);--a:var(--primary);--b:var(--bright)}
 body{isolation:isolate;background:var(--bg)}
 .wallet-art{position:absolute;width:0;height:0;overflow:hidden}
-.aurora{position:absolute;z-index:-1;pointer-events:none;top:calc(env(safe-area-inset-top) - 42px);left:0;width:100%;height:640px;background:var(--sky);-webkit-mask-image:linear-gradient(black 60%,transparent 91%);mask-image:linear-gradient(black 60%,transparent 91%)}
+.aurora{position:absolute;z-index:-1;pointer-events:none;top:min(0px,calc(var(--safe-top) - 42px));left:0;width:100%;height:640px;background:var(--sky);-webkit-mask-image:linear-gradient(black 60%,transparent 91%);mask-image:linear-gradient(black 60%,transparent 91%)}
 [data-theme=dark] .aurora{filter:brightness(.78)}
 body:not(.on-home) .aurora{opacity:.4;height:520px}
+/* The iOS Home Screen status icons stay white while content scrolls beneath them. */
+@media (display-mode:standalone){
+  body::before{
+    content:'';position:fixed;inset:0 0 auto;pointer-events:none;z-index:30;
+    height:calc(var(--safe-top) + min(var(--safe-top),18px));
+    background:linear-gradient(105deg,#123e6bde,#29386bde 55%,#624b2de8);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    -webkit-mask-image:linear-gradient(black 50%,transparent);mask-image:linear-gradient(black 50%,transparent)
+  }
+  [data-theme=dark] body::before{background:#0713268c}
+  dialog:is(.transaction-dialog,.confirm-dialog){top:var(--safe-top);max-height:calc(100dvh - var(--safe-top) - 24px)}
+}
 button,input,select{letter-spacing:inherit}
 .button,.rule-badge,.plan-switch,.plan-switch button,.type-tabs,.type-tabs button,.nav-item,.nav-item.active,.nav-item:hover,.icon-button{border-radius:32px}
 .button-primary{box-shadow:0 4px 12px var(--depth),inset 0 2px 3px #ffffff29}
@@ -418,11 +432,11 @@ dialog::backdrop{background:#10203b44;-webkit-backdrop-filter:blur(6px);backdrop
 @media(min-width:701px){
   .aurora{top:0;opacity:.65;height:680px}
   main{max-width:1180px;margin-right:auto}
-  .topbar{padding-block:24px}.topbar .welcome{gap:14px}
+  .topbar{padding-block:calc(24px + var(--safe-top)) 24px}.topbar .welcome{gap:14px}
   .on-home .overview-grid{margin-inline:auto;max-width:100%}
   .quick-actions{width:min(100%,560px);margin-inline:auto}
   #recent-list .transaction-end{display:flex;gap:14px;align-items:center}
-  .sidebar{border-radius:0 32px 32px 0}
+  .sidebar{top:var(--safe-top);border-radius:0 32px 32px 0}
 }
 @media(min-width:960px){
   .overview-grid:not(.solo){grid-template-columns:minmax(0,1.55fr) minmax(235px,.9fr);gap:20px}
@@ -437,7 +451,7 @@ dialog::backdrop{background:#10203b44;-webkit-backdrop-filter:blur(6px);backdrop
 @media(max-width:700px){
   main{padding:0 18px calc(118px + env(safe-area-inset-bottom))}
   html{scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom))}
-  .topbar{gap:8px;min-height:0;padding:calc(20px + env(safe-area-inset-top)) 1px 18px}
+  .topbar{gap:8px;min-height:0;padding:calc(20px + var(--safe-top)) 1px 18px}
   .mobile-brand{margin-right:auto}.topbar .local-badge{display:flex}
   #greeting{font-size:18px}#today-label{font-size:12px}
   .balance-card{padding:16px 15px 19px}.balance-value{font-size:46px}.cashflow p{font-size:12.5px}.cashflow strong{font-size:17px}
