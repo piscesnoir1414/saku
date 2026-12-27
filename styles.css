@@ -287,6 +287,8 @@ html[data-motion=minimal] *{scroll-behavior:auto!important;transition:none!impor
 dialog :is(.field, .dialog-heading>div), .transaction-details, .account-row, .data-box{min-width:0;overflow-wrap:anywhere}
 dialog :is(.form-hint,.form-error),.transaction-details .transaction-note{font-size:12px;line-height:1.55}
 dialog .field input,dialog .field select{scroll-margin-block:20px 80px}
+.amount-input>span{flex:none;white-space:nowrap}
+.amount-input input{flex:1 1 0%;width:0;padding-inline:10px}
 dialog form>.button.full-width,#data-apply{position:sticky;bottom:0;z-index:2;box-shadow:0 4px 0 5px var(--surface)}
 dialog .confirm-actions{flex-wrap:wrap}
 #confirm-message,.transaction-details h3,.account-row>strong,.wallet-manager-group strong{overflow-wrap:anywhere}

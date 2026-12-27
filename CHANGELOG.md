@@ -1,5 +1,9 @@
 # Riwayat versi Saku
 
+## 0.10.1 — 27 Desember 2026 · Kandidat rilis
+
+- “Rp” tetap satu baris dan sejajar dengan angka pada kolom nominal transaksi dan target tabungan, termasuk di layar kecil.
+
 ## 0.10.0 — 27 Desember 2026 · Liquid Glass V2 · Kandidat rilis
 
 - Ikon Saku biru gelap dengan kantong mint dan koin emas untuk aplikasi, layar utama, dan tab browser. Tema aplikasi tetap bisa mengikuti perangkat.
