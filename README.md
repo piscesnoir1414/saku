@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.9.1</a>
+  <a href="CHANGELOG.md">Changelog · v0.9.2</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across three groups: **Cash, E-Wallet, and Bank**. Add multiple Indonesian providers or your own accounts, then see balances together or individually. The interface is in Bahasa Indonesia.
@@ -38,6 +38,8 @@ Di [Data & backup](https://piscesnoir1414.github.io/saku/#data), lihat waktu bac
 **Pindah perangkat?** Pilih **Pulihkan backup → Ganti seluruh data** untuk menyertakan akun, saldo awal, transaksi, target, jadwal dan profil. Bandingkan saldo sebelum menyetujui penggantian. Untuk mengambil transaksi saja, pilih **Gabungkan transaksi** atau **Pilih transaksi tertentu**. Akun yang belum ada dan saldo awalnya ikut dipulihkan; saldo, target, jadwal dan profil perangkat yang sudah ada tetap dipakai. File yang memuat profil juga bisa memulihkan profil dan preferensi saja.
 
 **Excel atau Sheets.** Simpan satu lembar sebagai CSV UTF-8 dengan pemisah koma atau titik koma. Pilih **Impor CSV** dan cocokkan tanggal, jenis, nominal serta akun. Pemasukan memerlukan sumber, pengeluaran memerlukan kategori, dan transfer memerlukan tujuan. Periksa format angka dan tanggal pada contoh baris. Ekspor transaksi memuat satu baris per transaksi, termasuk transfer, biaya admin, dan penyesuaian saldo. CSV ringkasan dari Laporan hanya untuk analisis.
+
+**Akun dengan nama mirip.** Jika satu nama cocok dengan beberapa akun, pilih akun asal dan tujuan berdasarkan penyedia dan ID. Pilihan berlaku untuk semua baris dengan nama yang sama di kolom itu. Jika baris-baris tersebut merujuk ke akun berbeda, perbaiki CSV terlebih dahulu. Untuk penyesuaian saldo, isi Nominal dengan nilai positif dan Perubahan saldo dengan nilai yang sama beserta tandanya, misalnya 500 dan -500.
 
 **Duplikat.** ID yang sama dengan isi sama dilewati. Tinjau transaksi mirip dan konflik sebelum mengimpor. Saat mencatat manual, Saku mengingatkan jika ada catatan serupa dalam lima menit terakhir. Pilih **Periksa transaksi duplikat** untuk meninjau seluruh riwayat. Centang hanya transaksi yang ingin dihapus dan periksa perubahan saldo sebelum menyetujui.
 
@@ -91,7 +93,7 @@ Both features run on-device. Saku never records recurring transactions automatic
 
 - **Local records.** Transactions stay in your browser’s IndexedDB. Saku doesn’t sync between devices, access your accounts, or move money.
 - **Hidden amounts.** The eye button masks amounts in the overview, history, reports, and plans. Forms and JSON backups still show the original values. Keep backup files private.
-- **Offline access.** A service worker caches the app after the first online visit. To pick up an update, open Saku online, close all Saku windows and tabs, then reopen it. Check the version in **Data & backup**.
+- **Offline access.** A service worker caches the app after the first online visit. To pick up an update, open Saku online, close all Saku windows and tabs, then reopen it. Check the version in **Pengaturan → Tentang Saku**.
 
 ## Run locally
 

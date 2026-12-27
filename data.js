@@ -137,20 +137,24 @@ const escapeCell = value => {
   return /[",;\n\r]/.test(text) ? `"${text.replaceAll('"','""')}"` : text;
 };
 const walletLabel = wallet => `${wallet.name} · ${providerOf(wallet.provider)?.name || wallet.provider} · ${wallet.id}`;
-const findValue = (values, text) => values.find(v => clean(v.name) === clean(text) || clean(v.id) === clean(text) ||
-  (v.group && clean(walletLabel(v)) === clean(text)))?.id;
+// Export and import must agree on which names require a provider and ID.
+export function csvWallets(wallets) {
+  const lookup = new Map();
+  const labels = new Map(wallets.map(w => [walletLabel(w), w.id]));
+  for (const wallet of wallets) {
+    for (const key of [wallet.name, wallet.id, walletLabel(wallet)].map(clean)) {
+      lookup.set(key, lookup.has(key) && lookup.get(key) !== wallet.id ? null : wallet.id);
+    }
+  }
+  const names = new Map(wallets.map(w => [w.id, lookup.get(clean(w.name)) === w.id ? w.name : walletLabel(w)]));
+  return { names, resolve: text => labels.get(text) ?? lookup.get(clean(text)) };
+}
+
 export function transactionCSV(rows = [], wallets = WALLETS) {
   const header = keys.map(key => columns[key][0]).join(',');
-  const walletCounts = new Map();
-  for (const wallet of wallets) walletCounts.set(wallet.name, (walletCounts.get(wallet.name) || 0) + 1);
+  const { names } = csvWallets(wallets);
   const lines = rows.map(row => {
-    const title = (values, id) => {
-      const value = values.find(item => item.id === id);
-      if (!value) return undefined;
-      return value.group && walletCounts.get(value.name) > 1
-        ? walletLabel(value) : value.name;
-    };
-    const fields = { ...row, type: types[row.type] || row.type, delta: row.delta ?? '', wallet: title(wallets, row.wallet), toWallet: title(wallets, row.toWallet), category: title(CATEGORIES, row.category) };
+    const fields = { ...row, type: types[row.type] || row.type, delta: row.delta ?? '', wallet: names.get(row.wallet), toWallet: names.get(row.toWallet), category: CATEGORIES.find(c => c.id === row.category)?.name };
     return keys.map(key => escapeCell(fields[key])).join(',');
   });
   return [header, ...lines].join('\r\n');
@@ -218,6 +222,7 @@ export function mapCSV(csv, mapping, { dates, numbers, aliases = new Map(), wall
   const used = Object.values(mapping).filter(index => index >= 0);
   if (used.length !== new Set(used).size) throw new Error('Gunakan kolom yang berbeda untuk setiap isian.');
   const unknown = new Map();
+  const accounts = csvWallets(wallets);
   const choices = { type: Object.entries(types).map(([id,name]) => ({id,name})), wallet: wallets, toWallet: wallets, category: CATEGORIES };
   const inputs = csv.lines.map(({ fields, line }) => {
     try {
@@ -227,7 +232,9 @@ export function mapCSV(csv, mapping, { dates, numbers, aliases = new Map(), wall
         if (key === 'category' && row.type !== 'expense') continue;
         if (key === 'toWallet' && row.type !== 'transfer') continue;
         const alias = JSON.stringify([key,clean(row[key])]);
-        const value = aliases.get(alias) || findValue(options, row[key]);
+        const value = aliases.get(alias) || (options === wallets
+          ? accounts.resolve(row[key])
+          : options.find(v => clean(v.name) === clean(row[key]) || clean(v.id) === clean(row[key]))?.id);
         if (!value) {
           unknown.set(alias, { key, value: row[key], options });
           throw new Error(`${columns[key][0]} belum cocok.`);
@@ -239,7 +246,6 @@ export function mapCSV(csv, mapping, { dates, numbers, aliases = new Map(), wall
       row.amount = amount(row.amount, numbers);
       if (row.type === 'adjustment') {
         row.delta = signedAmount(String(row.delta || row.amount), numbers);
-        row.amount = Math.abs(row.delta);
       }
       row.fee = row.fee ? amount(row.fee, numbers) : 0;
       if (row.type !== 'transfer' && row.fee) throw new Error('Biaya admin hanya untuk transfer.');

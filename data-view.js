@@ -1,5 +1,5 @@
-import { WALLETS, CATEGORIES, categoryOf, walletOf, providerOf, localDate, summarize, sortTransactions, readBackup } from './domain.js';
-import { backupJSON, confirmSaved, reminder, checkPreview, restoreState, reviewRows, duplicateGroups, transactionCSV, columns, types, parseCSV, mapCSV } from './data.js';
+import { CATEGORIES, categoryOf, walletOf, localDate, summarize, sortTransactions, readBackup } from './domain.js';
+import { backupJSON, confirmSaved, reminder, checkPreview, restoreState, reviewRows, duplicateGroups, transactionCSV, csvWallets, columns, types, parseCSV, mapCSV } from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const timestamp = value => new Intl.DateTimeFormat('id-ID', { dateStyle:'medium', timeStyle:'short' }).format(new Date(value));
@@ -7,10 +7,8 @@ const labels = { new:'Baru', same:'Sudah ada', similar:'Mirip', conflict:'Konfli
 const safe = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[character]);
 const options = list => list.map(item => `<option value="${safe(item.id)}">${safe(item.optionLabel || item.name)}</option>`).join('');
 const walletOptions = wallets => {
-  const counts = new Map();
-  for (const wallet of wallets) counts.set(wallet.name, (counts.get(wallet.name) || 0) + 1);
-  return options(wallets.map(wallet => ({ ...wallet, optionLabel: counts.get(wallet.name) > 1
-    ? `${wallet.name} · ${providerOf(wallet.provider)?.name || wallet.provider} · ${wallet.id}` : wallet.name })));
+  const { names } = csvWallets(wallets);
+  return options(wallets.map(wallet => ({ ...wallet, optionLabel: names.get(wallet.id) })));
 };
 const filters = wallets => `<div class="data-fields">
   <label class="field">Mulai<input type="date" id="d-start"></label><label class="field">Sampai<input type="date" id="d-end"></label>
@@ -32,12 +30,13 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
   const say = message => { dialog.close(); toast(message); };
   const downloadCSV = (rows, name) => downloadFile(new Blob(['\uFEFF', transactionCSV(rows, snapshot?.wallets || getState().wallets)], { type:'text/csv;charset=utf-8' }), `saku-${name}.csv`);
   const backupFile = (s, time) => downloadFile(new Blob([backupJSON(s,time)], { type:'application/json' }), `saku-backup-${localDate()}-${Date.now()}.json`);
-  const rowWallets = () => [...(snapshot?.wallets || getState().wallets), ...incomingWallets];
-  const rowText = row => [dateLabel(row.date), types[row.type], walletOf(row.wallet, rowWallets())?.name || row.wallet, rupiah(row.type === 'adjustment' ? row.delta : row.amount),
-    row.toWallet && `→ ${walletOf(row.toWallet, rowWallets())?.name || row.toWallet} (admin ${rupiah(row.fee)})`, categoryOf(row.category)?.name, row.source, row.note,
+  let rowNames;
+  const rowText = row => [dateLabel(row.date), types[row.type], rowNames.get(row.wallet) || row.wallet, rupiah(row.type === 'adjustment' ? row.delta : row.amount),
+    row.toWallet && `→ ${rowNames.get(row.toWallet) || row.toWallet} (admin ${rupiah(row.fee)})`, categoryOf(row.category)?.name, row.source, row.note,
     row.goalId && `Target ${snapshot.goals.find(g=>g.id===row.goalId)?.name || row.goalId}`].filter(Boolean).map(html).join(' · ');
   function open(title, markup, action = '') {
     snapshot = getState();
+    rowNames = csvWallets([...snapshot.wallets, ...incomingWallets]).names;
     $('#data-title').textContent = title;
     error.textContent = '';
     body.innerHTML = markup;
@@ -144,10 +143,12 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
   function comparison(next, file) {
     const states = [snapshot, ...(file ? [file.state] : []), next];
     const totals = states.map(s => summarize(s.transactions,s.openingBalances,s.wallets));
+    const wallets = [...new Map(states.flatMap(s=>s.wallets.map(wallet=>[wallet.id,wallet]))).values()];
+    const { names } = csvWallets(wallets);
     const line = (label, values) => `<div><b>${label}</b>${values.map(v=>`<span>${v}</span>`).join('')}</div>`;
     return `<section class="compare" style="--cols:${states.length}">${line('Data',file?['Saat ini','File','Hasil']:['Saat ini','Hasil'])}
       ${line('Transaksi',states.map(s=>s.transactions.length))}${line('Target',states.map(s=>s.goals.length))}${line('Jadwal',states.map(s=>s.schedules.length))}
-      ${[...new Map(states.flatMap(s=>s.wallets.map(wallet=>[wallet.id,wallet]))).values()].map(w=>line(w.name,states.map((s,i)=>rupiah(totals[i].wallets.find(item=>item.id===w.id)?.balance || 0)))).join('')}${line('Total',totals.map(t=>rupiah(t.balance)))}</section>`;
+      ${wallets.map(w=>line(html(names.get(w.id)), states.map((s,i)=>rupiah(totals[i].wallets.find(item=>item.id===w.id)?.balance || 0)))).join('')}${line('Total',totals.map(t=>rupiah(t.balance)))}</section>`;
   }
 
   async function savePreview(next, title, message, button, restored = false, profile = false) {
@@ -206,7 +207,7 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
           aliases.set(key,'');
           const label = document.createElement('label');
           label.className = 'field';
-          label.innerHTML = `${columns[field.key][0]} · ${html(field.value || '(kosong)')}<select><option value="">Lewati baris</option>${options(field.options)}</select>`;
+          label.innerHTML = `${columns[field.key][0]} · ${html(field.value || '(kosong)')}<select><option value="">Lewati baris</option>${['wallet','toWallet'].includes(field.key) ? walletOptions(field.options) : options(field.options)}</select>`;
           label.querySelector('select').onchange = e => { aliases.set(key,e.target.value); update(); };
           $('#aliases').append(label);
         }

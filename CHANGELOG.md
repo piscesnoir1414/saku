@@ -1,5 +1,12 @@
 # Riwayat versi Saku
 
+## 0.9.2 — 27 Desember 2026 · Pencocokan akun CSV
+
+- Ekspor CSV menambahkan penyedia dan ID bila nama akun sulit dibedakan, termasuk perbedaan huruf besar, spasi, dan nama yang sama dengan ID akun lain.
+- Saat impor CSV, pilih akun asal dan tujuan jika ada beberapa kecocokan. Pratinjau dan perbandingan saldo menampilkan identitas akun yang lebih lengkap.
+- Baris penyesuaian saldo ditandai untuk diperbaiki jika nilai absolut perubahan saldo berbeda dari nominal.
+- Deskripsi instalasi mencakup beberapa akun. Ikon memakai jalur yang sama dengan cache offline. Format backup tetap versi 4.
+
 ## 0.9.1 — 15 Desember 2026 · Daftar akun aktif
 
 - Daftar Bank dan E-Wallet hanya menampilkan akun aktif. Bank lama yang sudah diarsipkan saat migrasi otomatis tersembunyi.
