@@ -286,22 +286,22 @@ html[data-motion=minimal] *{scroll-behavior:auto!important;transition:none!impor
 #insight-detail-content>h3{font-size:16px;margin-top:22px}
 dialog :is(.field, .dialog-heading>div), .transaction-details, .account-row, .data-box{min-width:0;overflow-wrap:anywhere}
 dialog :is(.form-hint,.form-error),.transaction-details .transaction-note{font-size:12px;line-height:1.55}
-dialog .field input,dialog .field select{scroll-margin-block:20px 80px}
+dialog .field input,dialog .field select{scroll-margin-block:12px}
 .amount-input>span{flex:none;white-space:nowrap}
 .amount-input input{flex:1 1 0%;width:0;padding-inline:10px}
-dialog form>.button.full-width,#data-apply{position:sticky;bottom:0;z-index:2;box-shadow:0 4px 0 5px var(--surface)}
 dialog .confirm-actions{flex-wrap:wrap}
 #confirm-message,.transaction-details h3,.account-row>strong,.wallet-manager-group strong{overflow-wrap:anywhere}
 #wallet-dialog .toast{pointer-events:none}
 #import-status{padding:14px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px}
 :is(button,input,select,summary,a):focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.amount-input input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 @media (max-width:600px), (pointer:coarse){
   dialog .icon-button,.row-actions .icon-button,dialog .text-button, .account-actions .text-button{min-height:44px;min-width:44px}
   .transaction-details p{font-size:11px;line-height:1.5}
   .transaction-end{max-width:46vw;overflow-wrap:anywhere}
   .transaction-end strong{white-space:normal;font-variant-numeric:tabular-nums}
   .amount-input input:not(:placeholder-shown){font-size:clamp(19px,5.4vw,30px)}
-  dialog.transaction-dialog{max-height:calc(100dvh - 24px);scroll-padding-bottom:68px}
+  dialog.transaction-dialog{max-height:calc(100dvh - 24px)}
   .account-row>strong{max-width:38vw;white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){#import-status,.transaction-dialog,.transaction-row{transition:none;animation:none}}
@@ -427,6 +427,11 @@ button,input,select{letter-spacing:inherit}
 .filters select,.filters>input,.search-field,.field input,.field select,.account-row,.wallet-manager-group{border-radius:16px}
 .search-field input{background:none}.form-hint,.amount-input>span{color:var(--muted)}
 dialog.transaction-dialog,dialog.confirm-dialog{border-radius:30px;border:1px solid var(--edge);box-shadow:0 16px 64px #07132e36}
+/* Mobile keyboards can shrink the visual viewport without changing dvh. */
+:root[data-compact-viewport] dialog:is(.transaction-dialog,.confirm-dialog){
+  position:fixed;top:max(var(--safe-top),var(--visual-top));bottom:var(--visual-bottom);
+  max-height:calc(100% - max(var(--safe-top),var(--visual-top)) - var(--visual-bottom) - 12px)
+}
 dialog::backdrop{background:#10203b44;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .toast{border-radius:22px;background:#142336}
 @media(min-width:701px){

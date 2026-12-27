@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.10.2</a>
+  <a href="CHANGELOG.md">Changelog · v0.10.3</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across three groups: **Cash, E-Wallet, and Bank**. Add multiple Indonesian providers or your own accounts, then see balances together or individually. The interface is in Bahasa Indonesia.
@@ -13,7 +13,7 @@ Saku works offline after setup and saves your entries on your device. No account
 
 ## Panduan singkat
 
-**Liquid Glass V2 · Kandidat rilis v0.10.2.** Ikon Saku memakai latar biru gelap di kedua tema. Gunakan tombol bulan atau matahari untuk beralih tema, atau pilih mode sistem lewat **Pengaturan → Tampilan & tema**. Simpan backup JSON di luar aplikasi sebelum pengujian. Pastikan saldo dan jumlah catatan sesuai setelah memperbarui Saku. Ikon lama bisa tersimpan sementara di perangkat; jangan hapus data situs untuk memperbaruinya.
+**Liquid Glass V2 · Kandidat rilis v0.10.3.** Ikon Saku memakai latar biru gelap di kedua tema. Gunakan tombol bulan atau matahari untuk beralih tema, atau pilih mode sistem lewat **Pengaturan → Tampilan & tema**. Simpan backup JSON di luar aplikasi sebelum pengujian. Pastikan saldo dan jumlah catatan sesuai setelah memperbarui Saku. Ikon lama bisa tersimpan sementara di perangkat; jangan hapus data situs untuk memperbaruinya.
 
 1. **Buka [Saku](https://piscesnoir1414.github.io/saku/).** Di iPhone, buka lewat Safari, pilih **Bagikan → Tambahkan ke Layar Utama**, lalu buka dari ikon Saku. Cek status offline di **Data & backup**.
 2. **Atur akun.** Beranda menampilkan kartu Cash, gabungan E-Wallet, dan gabungan Bank. Ketuk kartu lalu pilih **Tambah akun** untuk menambahkan penyedia. Gunakan **Kelola → Atur saldo awal** untuk mengisi saldo yang sudah dimiliki tanpa mencatat pemasukan.

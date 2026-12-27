@@ -1077,7 +1077,6 @@ function openGoal(goal = null) {
   $('#goal-form').elements.color.value = goal?.color || GOAL_COLORS[0];
   $('#goal-error').textContent = '';
   $('#goal-dialog').showModal();
-  $('#goal-name').focus();
 }
 $('#new-goal').onclick = () => openGoal();
 $('#goal-form').onsubmit = async event => {
@@ -1211,7 +1210,6 @@ function openForm(type, record = null, mode = 'transaction') {
   $('#form-error').textContent = '';
   updateType(record?.type || type);
   $('#transaction-dialog').showModal();
-  $(schedule ? '#schedule-name' : '#amount').focus();
 }
 
 function confirmAction(title, message, label = 'Lanjutkan', cancel = 'Batal') {
@@ -1264,6 +1262,35 @@ document.addEventListener('click', async event => {
     }
   }
 });
+
+// iOS and Android may resize only the visual viewport when the keyboard opens.
+const visualViewport = window.visualViewport;
+if (visualViewport) {
+  const root = document.documentElement;
+  const syncDialogViewport = () => {
+    if (visualViewport.scale !== 1) {
+      root.removeAttribute('data-compact-viewport');
+      return;
+    }
+    const top = Math.max(0,visualViewport.offsetTop);
+    const bottom = Math.max(0,root.clientHeight - visualViewport.height - top);
+    const compact = top + bottom > 1;
+    root.toggleAttribute('data-compact-viewport',compact);
+    if (!compact) return;
+    root.style.setProperty('--visual-top',`${top}px`);
+    root.style.setProperty('--visual-bottom',`${bottom}px`);
+    const field = document.activeElement;
+    const dialog = field?.closest('dialog[open]');
+    if (!dialog || !field.matches('input:not([type=hidden]),select,textarea')) return;
+    const panel = dialog.getBoundingClientRect(), box = field.getBoundingClientRect();
+    const start = panel.top + dialog.clientTop + 8, end = panel.top + dialog.clientTop + dialog.clientHeight - 8;
+    if (box.top < start) dialog.scrollTop += box.top - start;
+    else if (box.bottom > end) dialog.scrollTop += box.bottom - end;
+  };
+  visualViewport.addEventListener('resize',syncDialogViewport);
+  visualViewport.addEventListener('scroll',syncDialogViewport);
+  syncDialogViewport();
+}
 
 // Saved forms close directly. Only user-initiated dismissal needs confirmation.
 for (const id of ['transaction','goal','opening','wallet','settings']) {
