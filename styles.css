@@ -284,4 +284,23 @@ html[data-motion=minimal] *{scroll-behavior:auto!important;transition:none!impor
 .wallet-manager-groups{display:grid;gap:8px}.wallet-manager-group{display:grid;grid-template-columns:42px minmax(0,1fr) auto 15px;align-items:center;gap:10px;width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface);text-align:left;color:var(--text)}.wallet-manager-group small{display:block;color:var(--muted);margin-top:3px}.wallet-manager-group strong{font-size:13px;font-variant-numeric:tabular-nums}.wallet-manager-group .wallet-icon{margin:0}
 .migration-allocation{display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:end;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;margin:9px 0}.migration-allocation .field{margin:4px 0}.migration-allocation input,.migration-allocation select{min-width:0;width:100%}.migration-allocation [data-remove-allocation]{padding:6px;min-height:42px}.report-wallet-filter{max-width:360px;margin:15px 0}
 #insight-detail-content>h3{font-size:16px;margin-top:22px}
+dialog :is(.field, .dialog-heading>div), .transaction-details, .account-row, .data-box{min-width:0;overflow-wrap:anywhere}
+dialog :is(.form-hint,.form-error),.transaction-details .transaction-note{font-size:12px;line-height:1.55}
+dialog .field input,dialog .field select{scroll-margin-block:20px 80px}
+dialog form>.button.full-width,#data-apply{position:sticky;bottom:0;z-index:2;box-shadow:0 4px 0 5px var(--surface)}
+dialog .confirm-actions{flex-wrap:wrap}
+#confirm-message,.transaction-details h3,.account-row>strong,.wallet-manager-group strong{overflow-wrap:anywhere}
+#wallet-dialog .toast{pointer-events:none}
+#import-status{padding:14px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+:is(button,input,select,summary,a):focus-visible{outline:3px solid var(--green);outline-offset:2px}
+@media (max-width:600px), (pointer:coarse){
+  dialog .icon-button,.row-actions .icon-button,dialog .text-button, .account-actions .text-button{min-height:44px;min-width:44px}
+  .transaction-details p{font-size:11px;line-height:1.5}
+  .transaction-end{max-width:46vw;overflow-wrap:anywhere}
+  .transaction-end strong{white-space:normal;font-variant-numeric:tabular-nums}
+  .amount-input input:not(:placeholder-shown){font-size:clamp(19px,5.4vw,30px)}
+  dialog.transaction-dialog{max-height:calc(100dvh - 24px);scroll-padding-bottom:68px}
+  .account-row>strong{max-width:38vw;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){#import-status,.transaction-dialog,.transaction-row{transition:none;animation:none}}
 @media(max-width:560px){.account-row{grid-template-columns:38px minmax(0,1fr) auto;gap:9px;padding:11px}.account-logo,.account-logo img{width:38px;height:38px}.account-row>strong{font-size:12px}.account-actions{grid-column:1/-1}.migration-allocation{grid-template-columns:1fr 1fr}.migration-allocation [data-remove-allocation]{grid-column:2;justify-self:end}.wallet-manager-group{grid-template-columns:36px minmax(0,1fr) auto 12px;gap:8px;padding:10px}.wallet-manager-group strong{font-size:11px}.wallet-group-card .wallet-icon{display:none}.wallet-group-card h3{font-size:11px}.wallet-group-card small{font-size:9px}.wallet-group-card strong{font-size:clamp(13px,3.8vw,17px)}}

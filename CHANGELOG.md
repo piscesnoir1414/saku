@@ -1,5 +1,40 @@
 # Riwayat versi Saku
 
+## 0.9.9 — 27 Desember 2026 · Kandidat rilis
+
+- Versi uji sebelum v1.0.0. Format backup dan penyimpanan tetap versi 4. Backup JSON versi 1–3 masih didukung.
+- Periksa **Data & backup → Informasi penyimpanan** dan simpan backup JSON sebelum menguji di perangkat harian.
+- Nominal yang terlalu panjang ditolak tanpa memotong angka. Pemetaan CSV memeriksa revisi sebelum membuka pratinjau. Saldo awal dan penyesuaian memakai label pembeda akun.
+
+## 0.9.8 — 27 Desember 2026 · Formulir dan aksesibilitas
+
+- Jika formulir sudah diubah, tombol tutup dan Escape meminta konfirmasi. Input saldo sebenarnya menyediakan tombol untuk mengganti tanda nominal.
+- Tombol simpan tetap terjangkau saat menggulir. Tombol kecil, fokus keyboard, dan tampilan nominal panjang diperbaiki untuk layar sempit.
+- Impor menampilkan status saat membaca file. Perubahan preferensi dari tab lain diperiksa sebelum disimpan.
+
+## 0.9.7 — 27 Desember 2026 · Pemulihan lokal
+
+- Data & backup → Salinan lokal menyimpan satu kondisi sebelum impor, pemulihan, atau penghapusan duplikat. Salinan dan data baru disimpan bersamaan. Jika gagal, keduanya tetap seperti sebelumnya.
+- Informasi penyimpanan menampilkan estimasi kuota situs dan status penyimpanan persisten jika tersedia. Peringatan muncul mulai 90% pemakaian kuota.
+- Jika pemeriksaan data saat membuka Saku gagal, aplikasi menampilkan panduan dan menawarkan unduhan salinan lokal yang masih bisa dibaca.
+
+## 0.9.6 — 27 Desember 2026 · Detail akun
+
+- Buka Detail untuk melihat saldo, arus bulan ini, dan Riwayat akun. Nama, penyedia, dan urutan Bank atau E-Wallet dapat diubah tanpa mengganti ID akun.
+- Nama yang serupa dibedakan dengan penyedia atau akhiran ID. Saku mengingatkan jika pencatatan membuat saldo negatif atau semakin negatif.
+- Konfirmasi arsip menjelaskan bahwa jadwal terkait akan dijeda.
+
+## 0.9.5 — 27 Desember 2026 · Riwayat bertahap
+
+- Riwayat memuat 50 catatan per langkah. Ringkasan tetap menghitung semua hasil pencarian dan filter.
+- Urutan dan teks pencarian digunakan kembali selama data sama. Daftar dilepas saat meninggalkan Riwayat.
+
+## 0.9.4 — 27 Desember 2026 · Konflik transaksi
+
+- Edit dan hapus memeriksa isi catatan saat formulir atau konfirmasi dibuka. Perubahan dari tab lain tetap tersimpan.
+- Ketuk **Urungkan** dalam 12 detik setelah menghapus satu transaksi, sebelum ada perubahan data lain. Jadwal rutin tetap pada tanggal berikutnya.
+- Penyimpanan berulang dan transaksi serupa yang masuk bersamaan diperiksa kembali sebelum ditulis.
+
 ## 0.9.3 — 27 Desember 2026 · Saldo, riwayat transfer, dan backup
 
 - Riwayat tetap menampilkan transfer masuk. Hanya akun pengirim yang menanggung biaya admin di ringkasan dan filter Kebutuhan pokok. Penyesuaian saldo kini menampilkan nama akun.

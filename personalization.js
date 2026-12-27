@@ -106,6 +106,7 @@ sectionOptions.onpointerdown = event => {
   sectionOptions.onpointermove = e => {
     const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-key]');
     if (!over || over === row) return;
+    dialog.dataset.dirty = 'true';
     if (e.clientY > row.getBoundingClientRect().bottom) over.after(row);
     else over.before(row);
     updateArrows();
@@ -118,7 +119,9 @@ function mascotPreview() {
   const value = fields.mascot.value;
   $('#mascot-demo').innerHTML = value === 'off' ? 'Maskot disembunyikan' : (value === 'dynamic' ? ['wink','smile','happy'] : ['smile']).map(pocket).join('');
 }
+let openedPreferences;
 function openSettings(key) {
+  openedPreferences = current;
   panel = key;
   $('#settings-title').textContent = titles[key];
   $('#settings-error').textContent = '';
@@ -142,7 +145,6 @@ export function setupPersonalization({ commit, toast, getWallets = () => WALLETS
   };
   fields.wallet.innerHTML = walletOptions();
   for (const button of document.querySelectorAll('[data-settings]')) button.onclick = () => openSettings(button.dataset.settings);
-  $('#close-settings').onclick = () => dialog.close();
   dialog.onclose = () => {
     upload++;
     photo = '';
@@ -185,7 +187,10 @@ export function setupPersonalization({ commit, toast, getWallets = () => WALLETS
     }
     $('#settings-save').disabled = true;
     try {
-      await commit(latest => ({ ...latest, preferences: { ...latest.preferences, ...patch } }));
+      await commit(latest => {
+        if (Object.keys(patch).some(key=>JSON.stringify(latest.preferences[key]) !== JSON.stringify(openedPreferences[key]))) throw Error('Pengaturan sudah berubah. Tutup dan buka ulang untuk memeriksanya.');
+        return { ...latest, preferences: { ...latest.preferences, ...patch } };
+      });
       dialog.close();
       toast('Pengaturan tersimpan.');
     } catch (error) { $('#settings-error').textContent = error.message; }
@@ -206,7 +211,9 @@ function walletLabel(wallet, wallets) {
 export function renderPersonalization(p, wallets = WALLETS) {
   current = p;
   const active=wallets.filter(wallet=>!wallet.archived);
+  const selected = fields.wallet.value;
   fields.wallet.innerHTML = '<option value="last">Terakhir digunakan</option>' + active.map(wallet => `<option value="${escapeText(wallet.id)}">${escapeText(walletLabel(wallet,active))}</option>`).join('');
+  if (dialog.open && (selected === 'last' || active.some(w=>w.id===selected))) fields.wallet.value = selected;
   previewTheme();
   $('#greeting').textContent = greeting(p.name);
   for (const el of document.querySelectorAll('.welcome .avatar, .profile-card .avatar')) avatar(el, p);

@@ -38,6 +38,8 @@
         <button class="mobile-data" data-view="pengaturan" aria-label="Pengaturan"><span data-icon="settings"></span></button>
       </header>
 
+      <section id="storage-failure" class="settings-card storage-error" role="alert" hidden></section>
+      <p class="data-warning" role="status" id="storage-warning" hidden>Ruang penyimpanan situs hampir penuh. Unduh backup JSON sekarang. Jangan hapus data situs Saku.</p>
       <section id="view-ringkasan" class="view">
         <div class="page-heading"><div class="welcome"><button class="avatar" data-settings="profile" aria-label="Edit profil"></button><div><h1 id="greeting">Halo 👋</h1><p class="muted" id="today-label"></p></div></div><button class="button button-primary desktop-add" data-add="default"><span data-icon="plus"></span> Catat transaksi</button></div>
 
@@ -107,6 +109,7 @@
         <div class="page-heading"><div><h1>Riwayat transaksi<span class="accent">.</span></h1><p class="muted">Telusuri, perbaiki, dan pahami transaksi kamu.</p></div><button class="button button-primary" data-add="expense"><span data-icon="plus"></span> Catat transaksi</button></div>
         <div class="filters"><label class="search-field"><span data-icon="search"></span><input id="search" type="search" placeholder="Cari kategori, sumber, atau catatan" aria-label="Cari transaksi"></label><select id="filter-type" aria-label="Jenis transaksi"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option><option value="needs">Kebutuhan pokok</option><option value="wants">Keinginan</option><option value="savings">Tabungan & investasi</option><option value="transfer">Pindah uang</option><option value="adjustment">Penyesuaian saldo</option></select><select id="filter-wallet" aria-label="Filter dompet"><option value="all">Semua dompet</option></select><input id="filter-month" type="month" aria-label="Filter bulan"><button class="text-button" id="clear-filters">Reset filter</button></div>
         <div class="history-summary" id="history-summary" aria-live="polite"></div><div id="history-list" class="transaction-list"></div>
+        <button class="button button-secondary report-more" id="history-more" hidden aria-controls="history-list">Muat lebih banyak</button>
       </section>
 
       <section id="view-rekap" class="view" hidden>
@@ -231,6 +234,7 @@
         <div class="setting-columns data-tools">
           <section><h2>Backup lengkap</h2><div class="setting-list">
             <button id="import-button"><span data-icon="upload"></span><span>Pulihkan backup<small>Tinjau file JSON dan pilih data</small></span></button>
+            <button id="local-copy"><span data-icon="history"></span><span>Salinan lokal<small>Kembali ke kondisi sebelum impor atau pemulihan terakhir</small></span></button>
             <label class="reminder-toggle"><span data-icon="calendar"></span><span>Pengingat backup<small>Setiap 7 hari jika ada perubahan</small></span><input type="checkbox" role="switch" id="reminders" checked></label>
           </div><p class="data-info">JSON menyertakan nominal asli, saldo awal, rencana, profil, foto dan preferensi. Simpan file di tempat aman.</p></section>
           <section><h2>Transaksi CSV</h2><div class="setting-list">
@@ -245,6 +249,7 @@
         </div>
         <input id="import-file" type="file" accept=".json,application/json" hidden>
         <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+        <p id="import-status" role="status" aria-live="polite" hidden></p>
         <div class="data-grid">
           <article class="settings-card wide"><span class="settings-icon" data-icon="phone"></span><h2>Saku di layar utama iPhone</h2><ol><li>Buka alamat aplikasi melalui <strong>Safari</strong>.</li><li>Ketuk <strong>Bagikan</strong>, lalu <strong>Tambahkan ke Layar Utama</strong>.</li><li>Buka Saku sekali saat terhubung internet. Setelah siap, aplikasi bisa digunakan offline.</li></ol><p class="small muted" id="offline-status">Memeriksa kesiapan offline…</p><p class="small muted">Data tidak disinkronkan antarperangkat. Menghapus data situs dapat menghapus transaksi. Backup file membantu kamu memulihkannya.</p></article>
           <article class="settings-card wide"><h2>Dompet dan anggaranmu</h2><p>Uang dikelompokkan dalam Cash, gabungan E-Wallet, dan gabungan Bank. Kelola beberapa akun pada setiap kelompok melalui kartu Dompet saya. Anggaran membagi pemasukan: 50% kebutuhan pokok, 30% keinginan, dan 20% tabungan & investasi. Anggaran tidak direset setiap bulan.</p><p>Saldo awal diisi dari uang yang dimiliki sebelum mulai mencatat. Saldo ini menambah total akun tanpa menambah pemasukan atau alokasi anggaran. Mengubahnya mengganti titik awal perhitungan, bukan saldo saat ini.</p><p>Pindah uang mencatat top up atau transfer antar akun tanpa menambah pemasukan dan pengeluaran. Biaya admin dipotong dari akun asal dan masuk pengeluaran kebutuhan pokok.</p><p>Penyesuaian saldo mencatat selisih saldo sebenarnya tanpa mengubah laporan pemasukan, pengeluaran, atau anggaran. Akun E-Wallet dan Bank hanya bisa diarsipkan saat saldo tepat Rp0; riwayatnya tetap tersimpan. Aplikasi hanya mencatat, tidak memindahkan uang sungguhan.</p></article>
@@ -337,7 +342,7 @@
   </form></dialog>
   <dialog id="opening-dialog" class="transaction-dialog"><form id="opening-form"><div class="dialog-heading"><div><p class="eyebrow">TITIK AWAL CATATANMU</p><h2>Saldo awal dompet</h2></div><button type="button" id="close-opening" class="icon-button" aria-label="Tutup saldo awal"><span data-icon="close"></span></button></div><p class="muted">Isi uang yang sudah dimiliki sebelum catatan pertama. Saldo awal tidak menambah pemasukan atau anggaran 50/30/20.</p><div id="opening-fields"></div><p class="form-hint" id="opening-hint"></p><p class="form-hint">Ini mengganti saldo awal, bukan saldo saat ini. Jangan masukkan lagi uang yang sudah dicatat sebagai pemasukan.</p><p id="opening-error" class="form-error" role="alert"></p><button type="submit" id="save-opening" class="button button-primary full-width">Simpan saldo awal</button></form></dialog>
   <dialog id="wallet-dialog" class="transaction-dialog" aria-labelledby="wallet-dialog-title"><div class="dialog-heading"><div><p class="eyebrow">AKUN DAN SALDO</p><h2 id="wallet-dialog-title">Dompet saya</h2></div><button type="button" id="close-wallet-dialog" class="icon-button" aria-label="Tutup"><span data-icon="close"></span></button></div><div id="wallet-dialog-content"></div></dialog>
-  <dialog id="confirm-dialog" class="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="confirm-actions"><button class="button button-secondary" id="confirm-cancel">Batal</button><button class="button button-primary" id="confirm-ok">Lanjutkan</button></div></dialog>
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="confirm-actions"><button class="button button-secondary" id="confirm-cancel">Batal</button><button class="button button-primary" id="confirm-ok">Lanjutkan</button></div></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
   <script type="module" src="./app.js"></script>
 </body>

@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v0.9.3</a>
+  <a href="CHANGELOG.md">Changelog · v0.9.9</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across three groups: **Cash, E-Wallet, and Bank**. Add multiple Indonesian providers or your own accounts, then see balances together or individually. The interface is in Bahasa Indonesia.
@@ -12,6 +12,8 @@
 Saku works offline after setup and saves your entries on your device. No account or bank connection is required.
 
 ## Panduan singkat
+
+**Kandidat rilis v0.9.9.** Simpan backup JSON di luar aplikasi sebelum pengujian. Pastikan saldo dan jumlah catatan sesuai setelah memperbarui Saku.
 
 1. **Buka [Saku](https://piscesnoir1414.github.io/saku/).** Di iPhone, buka lewat Safari, pilih **Bagikan → Tambahkan ke Layar Utama**, lalu buka dari ikon Saku. Cek status offline di **Data & backup**.
 2. **Atur akun.** Beranda selalu menampilkan kartu Cash, gabungan E-Wallet, dan gabungan Bank. Ketuk kartu lalu pilih **Tambah akun** untuk menambahkan penyedia. Isi saldo awal yang sudah ada tanpa mencatat pemasukan.
@@ -26,12 +28,20 @@ Di HP, tombol **+** berada di tengah navigasi bawah. Ketuk roda gigi di kanan at
 
 **Koreksi saldo** lewat **Kelola akun → Sesuaikan saldo**, lalu isi nominal sebenarnya. Saku mencatat selisih di Riwayat tanpa memengaruhi laporan pemasukan, pengeluaran, atau anggaran. Jika saldo berubah saat formulir terbuka, buka ulang formulir untuk memeriksa selisih terbaru.
 
-**Arsipkan** akun E-Wallet atau Bank saat saldonya tepat Rp0. Akun langsung hilang dari daftar aktif dan riwayatnya tetap tersimpan. Untuk menampilkannya kembali, buka **Pengaturan → Akun diarsipkan → Pulihkan**.
+**Detail akun.** Ketuk kartu dompet, lalu **Detail** untuk melihat saldo, arus bulan ini, dan riwayat. Kamu bisa mengganti nama dan penyedia Bank atau E-Wallet. Tombol **Naik** dan **Turun** mengatur urutan dalam kelompok. Jika saldo akan menjadi negatif, periksa nominal, biaya dan akun sebelum menekan **Tetap catat**.
+
+**Riwayat** menampilkan 50 catatan per langkah. Ringkasannya mencakup semua hasil filter. Jika tab lain mengubah catatan yang sama, buka ulang catatan sebelum mengedit. Untuk membatalkan penghapusan satu catatan, ketuk **Urungkan** dalam 12 detik sebelum membuat perubahan lain. Jadwal yang sudah diproses tetap pada tanggal berikutnya.
+
+**Arsipkan** akun E-Wallet atau Bank saat saldonya tepat Rp0. Akun langsung hilang dari daftar aktif dan riwayatnya tetap tersimpan. Untuk menampilkannya kembali, buka **Pengaturan → Akun diarsipkan → Pulihkan**. Lanjutkan jadwal terkait secara manual di Rencana.
 
 > [!IMPORTANT]
 > **Simpan backup secara berkala.** Pilih **Data & backup → Unduh backup** sebelum berganti perangkat, browser, atau menghapus data situs. Periksa file JSON di folder unduhan atau Files, lalu ketuk **Sudah tersimpan**.
 
 ## Data & backup
+
+**Salah impor?** Buka **Salinan lokal**, periksa waktu dan saldo, lalu pilih **Pulihkan salinan**. Saku menyimpan satu kondisi sebelum impor CSV, pemulihan JSON, pemulihan lokal atau penghapusan duplikat. Pemulihan mengganti seluruh data, termasuk profil dan catatan yang dibuat sesudah waktu tersebut. Unduh backup terbaru dulu bila perlu. Salinan lokal ikut hilang jika data situs dihapus.
+
+**Jika data gagal dibaca**, jangan hapus data situs. Tutup semua tab Saku, periksa ruang kosong, lalu buka lagi di browser dan perangkat yang sama. Jika tersedia, unduh salinan lokal dari pesan kesalahan. Untuk mencoba pemulihan tanpa mengubah data asli, gunakan profil browser lain dan periksa saldo dari file JSON sebelum melanjutkan. Tanpa salinan yang dapat dibaca atau backup eksternal, data lokal yang hilang tidak dapat diambil dari server.
 
 Di [Data & backup](https://piscesnoir1414.github.io/saku/#data), lihat waktu backup terakhir dan jumlah perubahan. Pengingat muncul di Beranda bila ada perubahan dan sudah tujuh hari sejak backup terakhir atau perubahan pertama. Kamu bisa menundanya sampai besok atau mematikannya.
 

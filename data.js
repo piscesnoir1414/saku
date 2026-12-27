@@ -66,7 +66,23 @@ export function duplicateGroups(records) {
 }
 
 export function recentMatch(records, row) {
-  return records.findLast(r => r.id !== row.id && row.createdAt >= r.createdAt && row.createdAt - r.createdAt <= 300000 && keyOf(r) === keyOf(row));
+  const key = keyOf(row);
+  return records.findLast(r => r.id !== row.id && Math.abs(row.createdAt - r.createdAt) <= 300000 && keyOf(r) === key);
+}
+
+// Both versions are normalized. Compare only the opened row so unrelated edits can coexist.
+export function checkTransaction(state, opened) {
+  const current = state.transactions.find(row => row.id === opened.id);
+  if (!current) throw Error('Catatan sudah dihapus. Periksa kembali Riwayat.');
+  if (!same(current, opened)) throw Error('Catatan sudah berubah. Buka kembali dari Riwayat untuk melihat perubahan terbaru.');
+  if (state.wallets.some(w => w.archived && [current.wallet, current.toWallet].includes(w.id))) throw Error('Pulihkan akun yang diarsipkan terlebih dahulu.');
+}
+
+export function undoDeletion(state, record, index, revision) {
+  if (state.backup.revision !== revision || state.transactions.some(row => row.id === record.id)) throw Error('Data sudah berubah. Penghapusan tidak bisa diurungkan.');
+  const transactions = state.transactions.slice();
+  transactions.splice(index, 0, record);
+  return { ...state, transactions };
 }
 
 // Match IDs first. A similar purchase can be legitimate, so it always requires a choice.

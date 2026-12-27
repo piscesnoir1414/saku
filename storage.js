@@ -46,8 +46,21 @@ export function loadState() {
   });
 }
 
-// Read and write inside one IndexedDB transaction, including on browsers without Web Locks.
-export function updateState(change) {
+export function loadRecovery() {
+  return new Promise((resolve, reject) => {
+    const request = database.transaction('state','readonly').objectStore('state').get('recovery');
+    request.onsuccess = () => {
+      try {
+        const copy = request.result;
+        resolve(copy ? {time:copy.time, state:normalizeState(copy.state)} : null);
+      } catch { reject(Error('Salinan lokal tidak valid. Gunakan backup JSON yang sudah disimpan.')); }
+    };
+    request.onerror = () => reject(Error('Salinan lokal tidak dapat dibaca.'));
+  });
+}
+
+// Both keys commit or roll back together, including when the quota is exhausted.
+export function updateState(change, { keepCopy = false } = {}) {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction('state', 'readwrite');
     const store = transaction.objectStore('state');
@@ -56,6 +69,7 @@ export function updateState(change) {
     request.onsuccess = () => {
       try {
         const current = deviceState(request.result);
+        if (keepCopy) store.put({time:new Date().toISOString(), state:current}, 'recovery');
         next = trackChanges(current, normalizeState(change(current)));
         store.put(next, 'main');
       } catch (error) { transaction.abort(); reject(error); }

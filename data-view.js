@@ -1,4 +1,5 @@
 import { CATEGORIES, categoryOf, walletOf, localDate, summarize, sortTransactions, readBackup } from './domain.js';
+import { loadRecovery } from './storage.js';
 import { backupJSON, confirmSaved, reminder, checkPreview, checkImportSize, restoreState, reviewRows, duplicateGroups, transactionCSV, csvWallets, columns, types, parseCSV, mapCSV } from './data.js';
 
 const $ = selector => document.querySelector(selector);
@@ -71,7 +72,8 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
     $('#backup-reminder').hidden = !visible;
     $('#reminder-note').textContent = `${latest ? 'Backup terakhir' : 'Perubahan pertama'} ${days} hari lalu. ${detail}.`;
     $('#data-count').textContent = `${s.transactions.length} transaksi · ${s.goals.length} target · ${s.schedules.length} jadwal`;
-    $('#csv-export').disabled = hidden;
+    $('#csv-export').disabled = hidden || !ready();
+    $('#local-copy').disabled = !ready();
     $('#csv-info').textContent = hidden ? 'Tampilkan nominal untuk mengekspor' : 'Pilih periode, dompet, dan kategori';
     for (const id of ['export-button','backup-now','csv-import','import-button','scan-dupes','reminders','data-stats']) $(`#${id}`).disabled = !ready();
     if (dialog.open && snapshot && snapshot.backup.revision !== b.revision) fail(new Error('Data berubah. Buka ulang untuk meninjau data terbaru.'));
@@ -105,10 +107,43 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
   }
   $('#export-button').onclick = $('#backup-now').onclick = exportBackup;
 
+  async function checkStorage() {
+    const storage = navigator.storage;
+    const [info,persisted] = await Promise.all([storage?.estimate?.().catch(()=>null),storage?.persisted?.().catch(()=>null)]);
+    const available = Number.isFinite(info?.usage) && info.quota > 0;
+    const mb = n => (n/1048576).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' MB';
+    $('#storage-warning').hidden = !available || info.usage < info.quota * 0.9;
+    const stats = $('#quota-info');
+    if (stats) stats.textContent = (available ? `Perkiraan ruang situs: ${mb(Math.max(0,info.quota-info.usage))} tersisa dari ${mb(info.quota)}.` : 'Kuota situs tidak tersedia.') +
+      ` Penyimpanan persisten: ${persisted == null ? 'tidak diketahui' : persisted ? 'aktif' : 'belum aktif'}. Tetap simpan backup JSON di luar Saku.`;
+  }
+  async function offerRecovery() {
+    try {
+      const copy = await loadRecovery();
+      if (!copy) return;
+      $('#rescue-copy').hidden = false;
+      $('#rescue-copy').onclick = () => backupFile(copy.state,copy.time);
+    } catch { /* The database itself may be unavailable. */ }
+  }
+  $('#local-copy').onclick = async () => {
+    try {
+      const initial = getState();
+      const copy = await loadRecovery();
+      checkPreview(getState(),initial.backup.revision);
+      if (!copy) return open('Salinan lokal','<p>Belum ada salinan. Saku menyimpan satu salinan sebelum impor, pemulihan atau penghapusan duplikat. Salinan ikut hilang jika data situs dihapus.</p>');
+      const next = restoreState(initial,{state:copy.state,hasProfile:true},'replace');
+      open('Salinan lokal',`<p>Disimpan ${timestamp(copy.time)}. Pemulihan mengganti seluruh data, termasuk transaksi baru dan profil. Kondisi saat ini menjadi salinan lokal berikutnya.</p><button class="text-button" id="copy-download">Unduh salinan JSON</button><div id="impact"></div>`, 'Pulihkan salinan');
+      $('#impact').innerHTML = comparison(next);
+      $('#copy-download').onclick = () => backupFile(copy.state,copy.time);
+      apply.onclick = () => savePreview(next,'Pulihkan salinan lokal?', 'Seluruh data akan kembali ke kondisi pada '+timestamp(copy.time)+'.','Pulihkan',true,true);
+    } catch (err) { toast(err.message); }
+  };
   $('#data-stats').onclick = () => {
     const s = getState(), bytes = new Blob([JSON.stringify(s)]).size;
     open('Informasi penyimpanan', `<div class="data-box"><b>${(bytes/1024).toLocaleString('id-ID',{maximumFractionDigits:1})} KB</b><p>Perkiraan ukuran data lokal, termasuk profil. File aplikasi offline dihitung terpisah.</p></div>
       ${Object.entries(types).map(([k,v])=>`<p>${v} · ${s.transactions.filter(r=>r.type===k).length}</p>`).join('')}<p>${s.wallets.length} akun · ${s.goals.length} target · ${s.schedules.length} jadwal</p>`);
+    body.insertAdjacentHTML('beforeend','<p id="quota-info" role="status">Memeriksa kuota situs…</p>');
+    checkStorage();
   };
   $('#csv-template').onclick = () => downloadCSV([], 'templat');
   $('#csv-export').onclick = () => {
@@ -152,14 +187,15 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
   }
 
   async function savePreview(next, title, message, button, restored = false, profile = false) {
-    if (!await confirmAction(title,message,button)) return;
+    if (!await confirmAction(title,message+' Satu salinan kondisi saat ini akan menggantikan salinan lokal sebelumnya.',button)) return;
     apply.disabled = true;
     try {
       const revision = snapshot.backup.revision;
       await commit(latest => {
         checkPreview(latest,revision);
-        return restored ? { ...next, backup:{ ...latest.backup, restored:new Date().toISOString() } } : next;
-      });
+        return restored ? { ...next, backup:{ ...latest.backup, pending:null, restored:new Date().toISOString() } } : next;
+      }, {keepCopy:true});
+      checkStorage();
       say(`Data tersimpan. Sekarang ada ${next.transactions.length} transaksi.`);
       if (profile) afterProfile();
     } catch (err) { fail(err); }
@@ -217,7 +253,10 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
     }
     $('#mapping').onchange = () => { aliases.clear(); $('#aliases').replaceChildren(); update(); };
     update();
-    apply.onclick = () => preview(inputs,null,csv);
+    apply.onclick = () => {
+      try { checkPreview(getState(),snapshot.backup.revision); preview(inputs,null,csv); }
+      catch (err) { fail(err); }
+    };
   }
 
   function preview(inputs, file, csv) {
@@ -319,23 +358,30 @@ export function setupData({ getState, ready, commit, toast, confirmAction, downl
     };
   }
 
+  const loading = $('#import-status');
   function fileInput(button, input, json) {
     $(button).onclick = () => $(input).click();
     $(input).onchange = async ({target}) => {
       const file = target.files[0];
       target.value = '';
-      if (!file) return;
+      if (!file || !loading.hidden) return;
       try {
         checkImportSize(file.size, json ? 'json' : 'csv');
         if (!json && /\.xlsx?$/i.test(file.name)) throw new Error('Simpan lembar Excel sebagai CSV UTF-8 terlebih dahulu.');
+        loading.hidden = false;
+        loading.textContent = 'Membaca dan memeriksa file…';
+        loading.scrollIntoView({block:'nearest'});
         const text = await file.text();
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        if (dialog.open || $('#view-data').hidden || document.querySelector('dialog[open]')) throw Error('Pilih kembali file dari Data & backup.');
         if (!json) return mapFile(parseCSV(text));
         const backup = readBackup(text);
         preview(backup.state.transactions.map((row,i)=>({row,line:i+1})),backup);
       } catch (err) { toast(err.message); }
+      finally { loading.hidden = true; loading.textContent = ''; }
     };
   }
   fileInput('#import-button','#import-file',true);
   fileInput('#csv-import','#csv-file',false);
-  return { render };
+  return { render, checkStorage, offerRecovery };
 }

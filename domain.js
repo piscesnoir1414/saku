@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.9.3';
+export const APP_VERSION = '0.9.9';
 export const DATA_SCHEMA_VERSION = 4;
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
@@ -377,6 +377,36 @@ export const filterWalletRecords = (records, filter = 'all', wallets = WALLETS) 
 export function accountBalance(state, id) {
   if (!walletOf(id, state.wallets)) throw new Error('Dompet tidak ditemukan.');
   return summarize(state.transactions, state.openingBalances, state.wallets).wallets.find(wallet => wallet.id === id).balance;
+}
+
+export function editWallet(state, opened, { name, provider }) {
+  const wallet = walletOf(opened.id, state.wallets);
+  if (!wallet || wallet.archived || wallet.group === 'cash' || wallet.name !== opened.name || wallet.provider !== opened.provider) throw Error('Akun berubah. Buka ulang daftar akun.');
+  if (provider !== wallet.provider && wallet.id === 'bank' && ['pending','skipped'].includes(state.walletMigration.status)) throw Error('Petakan saldo Bank lama terlebih dahulu.');
+  if (provider !== wallet.provider && providerOf(provider)?.group !== wallet.group) throw Error('Penyedia tidak sesuai kelompok akun.');
+  return { ...state, wallets:validateWallets(state.wallets.map(w => w === wallet ? {...w,name,provider} : w)) };
+}
+
+export function moveWallet(state, id, direction) {
+  const wallets = state.wallets.slice();
+  const wallet = walletOf(id, wallets);
+  if (!wallet || wallet.archived || ![-1,1].includes(direction)) throw Error('Pilih akun aktif.');
+  const group = wallets.filter(w => !w.archived && w.group === wallet.group);
+  const other = group[group.indexOf(wallet)+direction];
+  if (!other) throw Error('Urutan akun sudah berubah.');
+  const a = wallets.indexOf(wallet), b = wallets.indexOf(other);
+  [wallets[a], wallets[b]] = [other, wallet];
+  return { ...state, wallets };
+}
+
+// Editing a transfer can reduce the previous recipient's balance too.
+export function negativeBalances(state, record, original) {
+  const totals = rows => summarize(rows, undefined, state.wallets).wallets;
+  const before = summarize(state.transactions, state.openingBalances, state.wallets).wallets;
+  const removed = totals(original ? [original] : []), added = totals([record]);
+  return before.map((wallet,i) => ({id:wallet.id, name:wallet.name, current:wallet.balance,
+    balance:wallet.balance - removed[i].balance + added[i].balance}))
+    .filter(w => w.balance < 0 && w.balance < w.current);
 }
 
 export function adjustWalletBalance(state, id, actual, { expectedBalance, date = localDate(), transactionID = globalThis.crypto?.randomUUID?.(), createdAt = Date.now() } = {}) {
