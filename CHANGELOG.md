@@ -1,5 +1,10 @@
 # Riwayat versi Saku
 
+## 1.0.0-rc.2 — 28 Desember 2026 · Kandidat rilis
+
+- Dialog membaca ukuran layar setelah tata letak diperbarui. Ini mencegah kolom Nominal dan Nama keluar dari area ketuk ketika tinggi layar berubah di WebKit.
+- Perbaikan nominal rupiah, data IndexedDB, dan backup versi 4 tetap berlaku. Pengujian ponsel fisik dan pemakaian harian masih diperlukan untuk Stable.
+
 ## 1.0.0-rc.1 — 28 Desember 2026 · Kandidat rilis
 
 - Formulir menerima nominal rupiah bulat seperti `12500`, `12.500`, dan `Rp 12.500,00` tanpa mengubah nilainya. Format ambigu, pecahan selain nol, dan tanda minus di luar penyesuaian saldo ditolak dengan pesan di kolom terkait.

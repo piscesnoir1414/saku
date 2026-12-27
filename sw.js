@@ -1,4 +1,4 @@
-const CACHE = 'saku-shell-1.0.0-rc.1';
+const CACHE = 'saku-shell-1.0.0-rc.2';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './personalization.js', './data.js', './data-view.js', './domain.js', './storage.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon-48.png', ...['dana','gopay','shopeepay','ovo','linkaja','bca','bri','mandiri','bni','bsi','cimb','seabank','jago','blu','superbank'].map(name => `./icons/${name}.png`)];
 self.addEventListener('install', event => {
   // The previous release can still be fresh in the browser's HTTP cache.

@@ -427,10 +427,10 @@ button,input,select{letter-spacing:inherit}
 .filters select,.filters>input,.search-field,.field input,.field select,.account-row,.wallet-manager-group{border-radius:16px}
 .search-field input{background:none}.form-hint,.amount-input>span{color:var(--muted)}
 dialog.transaction-dialog,dialog.confirm-dialog{border-radius:30px;border:1px solid var(--edge);box-shadow:0 16px 64px #07132e36}
-/* Mobile keyboards can shrink the visual viewport without changing dvh. */
+/* Anchor to the visible bottom even when a layout resize is still in progress. */
 :root[data-compact-viewport] dialog:is(.transaction-dialog,.confirm-dialog){
-  position:fixed;top:max(var(--safe-top),var(--visual-top));bottom:var(--visual-bottom);
-  max-height:calc(100% - max(var(--safe-top),var(--visual-top)) - var(--visual-bottom) - 12px)
+  position:fixed;top:max(var(--safe-top),var(--visual-top));bottom:max(0px,calc(100% - var(--visual-end)));
+  max-height:max(0px,calc(var(--visual-end) - max(var(--safe-top),var(--visual-top)) - 12px))
 }
 dialog::backdrop{background:#10203b44;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .toast{border-radius:22px;background:#142336}

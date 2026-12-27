@@ -1283,12 +1283,13 @@ if (visualViewport) {
       return;
     }
     const top = Math.max(0,visualViewport.offsetTop);
-    const bottom = Math.max(0,root.clientHeight - visualViewport.height - top);
-    const compact = top + bottom > 1;
+    const viewportEnd = top + visualViewport.height;
+    const compact = top > 1 || viewportEnd + 1 < root.clientHeight;
     root.toggleAttribute('data-compact-viewport',compact);
-    if (!compact) return;
-    root.style.setProperty('--visual-top',`${top}px`);
-    root.style.setProperty('--visual-bottom',`${bottom}px`);
+    if (compact) {
+      root.style.setProperty('--visual-top',`${top}px`);
+      root.style.setProperty('--visual-end',`${viewportEnd}px`);
+    }
     const field = document.activeElement;
     const dialog = field?.closest('dialog[open]');
     if (!dialog || !field.matches('input:not([type=hidden]),select,textarea')) return;
@@ -1297,8 +1298,18 @@ if (visualViewport) {
     if (box.top < start) dialog.scrollTop += box.top - start;
     else if (box.bottom > end) dialog.scrollTop += box.bottom - end;
   };
-  visualViewport.addEventListener('resize',syncDialogViewport);
-  visualViewport.addEventListener('scroll',syncDialogViewport);
+  // A visual viewport event can arrive before the layout viewport has resized.
+  let viewportFrame;
+  const queueViewportSync = () => {
+    if (viewportFrame !== undefined) return;
+    viewportFrame = requestAnimationFrame(() => {
+      viewportFrame = undefined;
+      syncDialogViewport();
+    });
+  };
+  window.addEventListener('resize',queueViewportSync);
+  visualViewport.addEventListener('resize',queueViewportSync);
+  visualViewport.addEventListener('scroll',queueViewportSync);
   syncDialogViewport();
 }
 

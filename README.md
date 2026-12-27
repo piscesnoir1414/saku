@@ -4,7 +4,7 @@
   <strong><a href="https://piscesnoir1414.github.io/saku/">Buka Saku ↗</a></strong> &nbsp; · &nbsp;
   <a href="#panduan-singkat">Panduan singkat</a> &nbsp; · &nbsp;
   <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
-  <a href="CHANGELOG.md">Changelog · v1.0.0-rc.1</a>
+  <a href="CHANGELOG.md">Changelog · v1.0.0-rc.2</a>
 </p>
 
 **Saku** means *pocket* in Indonesian. It’s a personal finance app for tracking rupiah across three groups: **Cash, E-Wallet, and Bank**. Add multiple Indonesian providers or your own accounts, then see balances together or individually. The interface is in Bahasa Indonesia.
@@ -13,7 +13,7 @@ Saku works offline after setup and saves your entries on your device. No account
 
 ## Panduan singkat
 
-**Liquid Glass V2 · Kandidat rilis v1.0.0-rc.1.** Ikon Saku memakai latar biru gelap di kedua tema. Gunakan tombol bulan atau matahari untuk beralih tema, atau pilih mode sistem lewat **Pengaturan → Tampilan & tema**. Simpan backup JSON di luar aplikasi sebelum pengujian. Pastikan saldo dan jumlah catatan sesuai setelah memperbarui Saku. Ikon lama bisa tersimpan sementara di perangkat; jangan hapus data situs untuk memperbaruinya.
+**Liquid Glass V2 · Kandidat rilis v1.0.0-rc.2.** Ikon Saku memakai latar biru gelap di kedua tema. Gunakan tombol bulan atau matahari untuk beralih tema, atau pilih mode sistem lewat **Pengaturan → Tampilan & tema**. Simpan backup JSON di luar aplikasi sebelum pengujian. Pastikan saldo dan jumlah catatan sesuai setelah memperbarui Saku. Ikon lama bisa tersimpan sementara di perangkat; jangan hapus data situs untuk memperbaruinya.
 
 Status Stable akan ditetapkan setelah pengujian perangkat fisik dan 7–14 hari pemakaian harian. Jika menempel nominal, gunakan format rupiah Indonesia seperti `Rp 12.500,00`. Saku menerima rupiah bulat dan menolak format yang ambigu.
 

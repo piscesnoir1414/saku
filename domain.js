@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.0.0-rc.1';
+export const APP_VERSION = '1.0.0-rc.2';
 export const DATA_SCHEMA_VERSION = 4;
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
