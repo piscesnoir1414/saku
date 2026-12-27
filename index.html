@@ -3,18 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#173e36">
+  <meta name="theme-color" content="#edf7ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="description" content="Catat uang masuk, atur pengeluaran, dan jaga anggaran 50/30/20. Data tersimpan di perangkatmu.">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="icon" href="./icons/favicon-48.png" type="image/png" sizes="48x48">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" href="./icons/favicon-32.png?v=glass2" type="image/png" sizes="32x32">
+  <link rel="icon" href="./icons/favicon-48.png?v=glass2" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=glass2">
   <link rel="stylesheet" href="./styles.css">
   <title>Saku — Keuangan Pribadi</title>
 </head>
 <body>
+  <svg class="wallet-art" aria-hidden="true"><defs>
+<linearGradient id="jade" x2=".45" y2="1"><stop stop-color="#baffcd"/><stop offset=".55" stop-color="#60e8a3"/><stop offset="1" stop-color="#0bb587"/></linearGradient>
+<linearGradient id="azure" x2=".6" y2="1"><stop stop-color="#aeeaff"/><stop offset=".43" stop-color="#66bcff"/><stop offset="1" stop-color="#3975ed"/></linearGradient>
+<linearGradient id="amber" x2=".34" y2="1"><stop stop-color="#fff1aa"/><stop offset=".6" stop-color="#ffbd49"/><stop offset="1" stop-color="#ef8014"/></linearGradient>
+<symbol id="mini-cash" viewBox="0 0 44 38">
+ <g transform="rotate(-10 22 18)">
+ <rect x="5" y="12" width="36" height="21" rx="5" fill="#078566"/><rect x="5" y="10" width="36" height="21" rx="5" fill="#9bffce"/>
+ <rect x="4" y="9" width="36" height="21" rx="5" fill="#079d76"/><rect x="4" y="6" width="36" height="22" rx="5" fill="url(#jade)" stroke="#ecfff7" stroke-width=".7"/>
+ <rect x="7" y="9" width="30" height="16" rx="3" fill="none" stroke="#158f61" stroke-width="1" opacity=".65"/><circle cx="22" cy="17" r="6" fill="#0ca173"/><path d="M22 14v6" stroke="#bbffdb" stroke-width="2.4"/><path d="M11 17h1m20 0h1" stroke="#0b9166" stroke-width="2.6"/>
+ </g>
+</symbol>
+<symbol id="mini-ewallet" viewBox="0 0 44 38">
+ <path d="M5 14Q5 8 10 7L30 3Q35 2 35 7v13H5Z" fill="#2352b7"/><path d="M10 10 29 6q3-.6 3 2v6H10Z" fill="#87cdff"/><rect x="5" y="11" width="35" height="23" rx="6.5" fill="#2052cb"/>
+ <rect x="5" y="10" width="35" height="22" rx="6.5" fill="url(#azure)" stroke="#e5f6ff" stroke-width=".7"/>
+ <path d="M40 17h-9a5 5 0 0 0 0 10h9q2 0 2-2v-6q0-2-2-2" fill="#235ccf"/><rect x="26" y="16" width="16" height="10" rx="4.5" fill="#a0d7ff"/><circle cx="32" cy="21" r="2" fill="#2363d9"/>
+</symbol>
+<symbol id="mini-bank" viewBox="0 0 44 38">
+ <rect x="8" y="13" width="28" height="17" rx="2" fill="#c97113"/>
+ <path d="M11 14v14m7-14v14m8-14v14m7-14v14" stroke="#ffe8a3" stroke-width="4.6"/>
+ <path d="M6 14h32L22 5Z" stroke="#de7a0c" stroke-width="4" stroke-linejoin="round"/><path d="M5 10 20 2q2-1 4 0l15 8q3 4-2 4H7q-5 0-2-4" fill="url(#amber)" stroke="#ffeda8" stroke-width=".7"/>
+ <circle cx="22" cy="8.6" r="2.5" fill="#d47714"/><rect x="6" y="27" width="32" height="5" rx="2" fill="#faac36"/><rect x="3.5" y="30" width="37" height="5" rx="2.5" fill="url(#amber)"/>
+</symbol>
+</defs></svg>
+  <svg class="aurora" aria-hidden="true" viewBox="0 0 390 640" preserveAspectRatio="none">
+  <defs>
+   <linearGradient id="wave-saku" x1="0" y1=".5" x2="1" y2=".25">
+    <stop stop-color="var(--a)"/><stop offset=".32" stop-color="var(--b)"/><stop offset=".58" stop-color="var(--c)"/><stop offset=".81" stop-color="var(--d)"/><stop offset="1" stop-color="var(--e)"/>
+   </linearGradient>
+   <linearGradient id="mist-saku" x1=".5" y1="0" x2=".5" y2="1"><stop stop-color="white" stop-opacity=".62"/><stop offset=".19" stop-color="white" stop-opacity=".12"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+   <linearGradient id="lower-saku" x2=".13" y2="1"><stop stop-color="var(--a)"/><stop offset=".45" stop-color="var(--b)" stop-opacity=".32"/><stop offset="1" stop-color="var(--c)" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M-70 56C105 1 118 228 303 161S453 49 453 49V398H-70Z" fill="url(#mist-saku)" opacity=".38"/>
+  <path d="M-50 182C40 188 75 380 222 326S300 124 435 54C327 164 427 315 281 390S57 414-50 264Z" fill="url(#wave-saku)" opacity=".77"/>
+  <path d="M-35 196C63 219 44 398 209 347S312 110 429 74C353 128 367 321 248 381S45 419-35 265Z" fill="url(#mist-saku)" opacity=".74"/>
+  <path d="M-43 226C93 283 22 386 205 342S310 127 437 67" fill="none" stroke="url(#wave-saku)" stroke-width="4"/>
+  <path d="M-43 226C93 283 22 386 205 342S310 127 437 67" fill="none" stroke="white" stroke-opacity=".76"/>
+  <path d="M-30 525C60 292 209 463 421 241V599H-30Z" fill="url(#wave-saku)" opacity=".35"/>
+  <path d="M-30 316C89 443 259 340 432 470V640H-30Z" fill="url(#lower-saku)" opacity=".76"/>
+  <path d="M-35 499C85 309 225 473 440 224V605H-35Z" fill="url(#mist-saku)" opacity=".55"/>
+  <path d="M-35 499C85 309 225 473 440 224" fill="none" stroke="white" stroke-width="1.25" opacity=".55"/>
+ </svg>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#ringkasan" aria-label="Saku, beranda"><img class="brand-icon" src="./icons/icon-192.png" width="40" height="40" alt=""><span>saku<span class="brand-dot">.</span></span></a>
@@ -31,35 +72,36 @@
 
     <main>
       <header class="topbar">
+        <div class="welcome"><button class="avatar" data-settings="profile" aria-label="Edit profil"><svg class="pocket" viewBox="0 0 130 110" fill="none" aria-hidden="true">
+<defs><linearGradient id="cloth" x2="1" y2="1"><stop stop-color="#c6eed4"/><stop offset="1" stop-color="#66b493"/></linearGradient></defs>
+<g transform="rotate(10 70 60)"><path fill="#103c32" d="M26 42Q61 23 105 39L96 64H33Z"/><circle cx="69" cy="36" r="19" fill="#f6bb51"/><circle cx="69" cy="36" r="15" stroke="#ffdf90" stroke-width="2"/><path stroke="#ffecb4" stroke-width="3" d="M69 26v18"/><path fill="url(#cloth)" d="M26 41Q64 62 105 39V70C105 105 29 106 27 71Z"/><path stroke="#467e68" stroke-dasharray="3 2" d="M31 49Q65 68 100 47V70C100 98 33 99 32 70Z"/><path stroke="#174b40" stroke-width="3" stroke-linecap="round" d="M51 66v3m28-3v3m-22 5q8 8 16 0"/></g><path fill="#ffe4a0" d="m29 14 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM105 15l2 4 4 2-4 1-2 5-1-5-5-1 5-2Z"/></svg><span class="profile-picture"></span></button><div><h1 id="greeting">Halo</h1><p class="muted" id="today-label"></p></div></div>
         <a class="mobile-brand" href="#ringkasan" aria-label="Saku, beranda"><img class="brand-icon" src="./icons/icon-192.png" width="36" height="36" alt=""><span>saku.</span></a>
         <span class="breadcrumb">Keuangan pribadi <span>/</span> <b id="page-label">Ringkasan</b></span>
         <button class="eye icon-button" aria-label="Sembunyikan nominal"></button>
         <span class="local-badge"><span class="privacy-dot"></span><span id="connection-label">Tersimpan lokal</span></span>
+        <button class="icon-button theme-toggle" aria-label="Mode gelap"><span data-icon="sun"></span><span data-icon="moon"></span></button>
         <button class="mobile-data" data-view="pengaturan" aria-label="Pengaturan"><span data-icon="settings"></span></button>
+        <button class="button button-primary desktop-add" data-add="default"><span data-icon="plus"></span> Catat transaksi</button>
       </header>
 
       <section id="storage-failure" class="settings-card storage-error" role="alert" hidden></section>
       <p class="data-warning" role="status" id="storage-warning" hidden>Ruang penyimpanan situs hampir penuh. Unduh backup JSON sekarang. Jangan hapus data situs Saku.</p>
       <section id="view-ringkasan" class="view">
-        <div class="page-heading"><div class="welcome"><button class="avatar" data-settings="profile" aria-label="Edit profil"></button><div><h1 id="greeting">Halo 👋</h1><p class="muted" id="today-label"></p></div></div><button class="button button-primary desktop-add" data-add="default"><span data-icon="plus"></span> Catat transaksi</button></div>
 
         <div class="overview-grid">
           <article class="balance-card">
-            <svg class="pocket" viewBox="0 0 130 110" fill="none" aria-hidden="true">
-<defs><linearGradient id="cloth" x2="1" y2="1"><stop stop-color="#c6eed4"/><stop offset="1" stop-color="#66b493"/></linearGradient></defs>
-<g transform="rotate(10 70 60)"><path fill="#103c32" d="M26 42Q61 23 105 39L96 64H33Z"/><circle cx="69" cy="36" r="19" fill="#f6bb51"/><circle cx="69" cy="36" r="15" stroke="#ffdf90" stroke-width="2"/><path stroke="#ffecb4" stroke-width="3" d="M69 26v18"/><path fill="url(#cloth)" d="M26 41Q64 62 105 39V70C105 105 29 106 27 71Z"/><path stroke="#467e68" stroke-dasharray="3 2" d="M31 49Q65 68 100 47V70C100 98 33 99 32 70Z"/><path stroke="#174b40" stroke-width="3" stroke-linecap="round" d="M51 66v3m28-3v3m-22 5q8 8 16 0"/></g><path fill="#ffe4a0" d="m29 14 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM105 15l2 4 4 2-4 1-2 5-1-5-5-1 5-2Z"/></svg>
-            <div class="balance-top">Total saldo dompet <button class="eye icon-button" aria-label="Sembunyikan nominal"></button></div>
+            <div class="balance-top">Total saldo <button class="eye icon-button" aria-label="Sembunyikan nominal"></button></div>
             <p class="balance-value" id="balance" data-money-single>Rp0</p>
             <div class="cashflow" data-money-group data-money-min="14">
-              <div><p>↙ Total pemasukan</p><strong id="income-total" data-money>Rp0</strong></div>
-              <div><p>↗ Total pengeluaran</p><strong id="expense-total" data-money>Rp0</strong></div>
+              <div><p><span data-icon="arrow-down-left"></span>Pemasukan</p><strong id="income-total" data-money>Rp0</strong></div>
+              <div><p><span data-icon="arrow-up-right"></span>Pengeluaran</p><strong id="expense-total" data-money>Rp0</strong></div>
             </div>
             <p id="expense-footnote" class="balance-description"></p>
           </article>
           <div class="quick-actions" data-home="actions">
-            <button data-add="income"><span data-icon="arrow-down-left"></span>Pemasukan</button>
-            <button data-add="expense"><span data-icon="arrow-up-right"></span>Pengeluaran</button>
-            <button data-add="transfer"><span data-icon="transfer"></span>Pindah uang</button>
+            <button data-add="income" aria-label="Masuk · Pemasukan"><span data-icon="arrow-down-left"></span>Masuk</button>
+            <button data-add="transfer" aria-label="Pindah uang" title="Pindah uang"><span data-icon="transfer"></span></button>
+            <button data-add="expense" aria-label="Keluar · Pengeluaran"><span data-icon="arrow-up-right"></span>Keluar</button>
           </div>
         </div>
         <aside id="backup-reminder" hidden><span data-icon="download"></span><div><b>Waktunya backup data</b><p id="reminder-note"></p><div class="data-actions"><button class="text-button" id="snooze">Ingatkan besok</button><button class="button button-primary" id="backup-now">Unduh backup</button></div></div></aside>
@@ -87,9 +129,8 @@
           <button data-plan="routines"><span data-icon="repeat"></span><span>Transaksi rutin<small id="routine-preview"></small></span></button>
         </nav>
         <section class="wallet-panel" data-home="wallets" aria-labelledby="wallet-heading">
-          <div class="section-heading"><h2 id="wallet-heading">Dompet saya</h2><button class="text-button" id="opening-button">Atur saldo awal</button></div>
-          <div id="wallet-grid" class="wallet-grid" data-money-group data-money-min="14"></div>
-          <div class="wallet-tools"><p class="muted">Pindah uang antar akun tidak dihitung sebagai pemasukan baru.</p><button class="text-button" id="manage-wallets-button">Kelola akun</button></div>
+          <div class="section-heading"><h2 id="wallet-heading">Dompet saya</h2><button class="text-button" id="manage-wallets-button" aria-label="Kelola akun dompet">Kelola <span data-icon="chevron-right"></span></button></div>
+          <div id="wallet-grid" class="wallet-grid" data-money-group data-money-min="12"></div>
           <div id="wallet-review" class="wallet-notice" hidden><p>Saldo Bank lama siap dipetakan ke satu atau beberapa rekening. Riwayat tetap berada di akun Bank lama yang diarsipkan; akun baru menerima alokasi tanpa membuat pemasukan atau pengeluaran.</p><button id="dismiss-wallet-review" class="text-button">Nanti</button><button id="start-wallet-migration" class="text-button">Mulai migrasi</button></div>
           <p id="wallet-warning" class="form-error" hidden>Ada saldo dompet negatif. Periksa saldo awal dan pilihan dompet pada catatanmu.</p>
         </section>
@@ -100,7 +141,7 @@
         <p class="budget-note"><span data-icon="info"></span> Anggaran bertambah saat ada pemasukan. Pengeluaran mengurangi sisa jatah kelompoknya; tidak direset setiap bulan.</p>
 
         </section>
-        <section class="recent-section" data-home="recent"><div class="section-heading"><div><h2>Catatan terakhir</h2><p class="muted">Lima transaksi terbaru.</p></div><button class="text-button" data-go="riwayat">Lihat semua <span aria-hidden="true">↗</span></button></div><div id="recent-list" class="transaction-list"></div></section>
+        <section class="recent-section" data-home="recent"><div class="section-heading"><h2>Transaksi terakhir</h2><button class="text-button" data-go="riwayat">Lihat semua <span data-icon="chevron-right"></span></button></div><div id="recent-list" class="transaction-list"></div></section>
         </div>
         <footer class="page-footer">Pelan-pelan, yang penting tercatat.<span>Saku <span data-app-version></span> · Keuangan pribadimu</span></footer>
       </section>
@@ -259,6 +300,7 @@
     </main>
   </div>
   <nav class="mobile-nav" aria-label="Navigasi seluler">
+    <span class="glass-lens" aria-hidden="true"></span>
     <button class="active" data-view="ringkasan"><span data-icon="dashboard"></span><span>Beranda</span></button>
     <button data-view="riwayat"><span data-icon="history"></span><span>Riwayat</span></button>
     <button class="quick-add" data-add="default" aria-label="Catat transaksi"><span data-icon="plus"></span></button>

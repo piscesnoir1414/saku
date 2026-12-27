@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.9.9';
+export const APP_VERSION = '0.10.0';
 export const DATA_SCHEMA_VERSION = 4;
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
@@ -252,7 +252,7 @@ export function goalProgress({ goals, transactions }, today = localDate()) {
   });
 }
 
-export const HOME_SECTIONS = { actions: 'Aksi cepat', insight: 'Saku Insight', plans: 'Rencana', wallets: 'Dompet saya', budget: 'Sisa anggaran', recent: 'Catatan terakhir' };
+export const HOME_SECTIONS = { actions: 'Aksi cepat', wallets: 'Dompet saya', recent: 'Transaksi terakhir', budget: 'Sisa anggaran', insight: 'Saku Insight', plans: 'Rencana' };
 export const ACCENTS = { original: 'Saku Original', ocean: 'Ocean', lavender: 'Lavender', sunset: 'Sunset', blossom: 'Blossom', graphite: 'Graphite' };
 export const AVATARS = { smile: 'Senyum', wink: 'Kedip', happy: 'Ceria', cool: 'Kacamata' };
 
@@ -278,7 +278,7 @@ export function preferences(input, wallets = WALLETS) {
 
 export function greeting(name, hour = new Date().getHours()) {
   const time = hour < 4 || hour >= 18 ? 'malam' : hour < 11 ? 'pagi' : hour < 15 ? 'siang' : 'sore';
-  return `Selamat ${time}${name ? `, ${name}` : ''} 👋`;
+  return `Selamat ${time}${name ? `, ${name}` : ''}`;
 }
 
 export function normalizeState(raw) {

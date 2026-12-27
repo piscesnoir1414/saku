@@ -1,5 +1,12 @@
 # Riwayat versi Saku
 
+## 0.10.0 — 27 Desember 2026 · Liquid Glass V2 · Kandidat rilis
+
+- Ikon Saku biru gelap dengan kantong mint dan koin emas untuk aplikasi, layar utama, dan tab browser. Tema aplikasi tetap bisa mengikuti perangkat.
+- Saldo di tengah, tombol Masuk, Pindah uang dan Keluar, serta tiga kartu dompet. Susunan bawaan mendahulukan dompet dan transaksi terakhir. Buka **Kelola → Atur saldo awal** untuk mengisi saldo yang sudah dimiliki.
+- Ketuk bulan atau matahari untuk mengganti tema. Ketuk atau geser navigasi bawah untuk berpindah halaman. Preferensi tombol +, profil, bagian Beranda yang disembunyikan dan susunan khusus tetap berlaku.
+- Format penyimpanan dan backup tetap versi 4. Pembaruan tampilan tidak memerlukan impor ulang. Buka dengan internet dan tutup semua jendela Saku setelah pembaruan terunduh, lalu buka kembali. Jangan hapus data situs untuk menyegarkan ikon.
+
 ## 0.9.9 — 27 Desember 2026 · Kandidat rilis
 
 - Versi uji sebelum v1.0.0. Format backup dan penyimpanan tetap versi 4. Backup JSON versi 1–3 masih didukung.

@@ -16,7 +16,10 @@ function theme({ mode, accent, motion }) {
   root.dataset.theme = (mode === 'system' ? systemDark.matches : mode === 'dark') ? 'dark' : 'light';
   root.dataset.accent = accent;
   root.dataset.motion = (motion === 'system' ? reduced.matches : motion === 'minimal') ? 'minimal' : 'active';
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--card-start').trim();
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--sky-top').trim();
+  const toggle = $('.theme-toggle');
+  toggle.title = root.dataset.theme === 'dark' ? 'Mode terang' : 'Mode gelap';
+  toggle.setAttribute('aria-label', toggle.title);
 }
 const previewTheme = () => theme(dialog.open && panel === 'theme' ? Object.fromEntries(new FormData(form)) : current);
 systemDark.addEventListener('change', previewTheme);
@@ -77,8 +80,13 @@ async function compressPhoto(file) {
 }
 
 const sectionOptions = $('#section-options');
+// Only substitute the previous factory layout at display time. Never rewrite a saved backup on load.
+function displayOrder(p) {
+  return p.order.join(',') === 'actions,insight,plans,wallets,budget,recent' && !p.hidden.length
+    ? Object.keys(HOME_SECTIONS) : p.order;
+}
 function listSections(p) {
-  sectionOptions.innerHTML = p.order.map(key => `<div data-key="${key}">
+  sectionOptions.innerHTML = displayOrder(p).map(key => `<div data-key="${key}">
     <span class="handle" aria-hidden="true">⠿</span><label><input type="checkbox" ${p.hidden.includes(key) ? '' : 'checked'}>${HOME_SECTIONS[key]}</label>
     <button type="button" data-step="-1" aria-label="Naikkan ${HOME_SECTIONS[key]}">↑</button><button type="button" data-step="1" aria-label="Turunkan ${HOME_SECTIONS[key]}">↓</button></div>`).join('');
   updateArrows();
@@ -136,6 +144,20 @@ function openSettings(key) {
 }
 
 export function setupPersonalization({ commit, toast, getWallets = () => WALLETS }) {
+  const toggle = $('.theme-toggle');
+  toggle.onclick = async () => {
+    if (toggle.disabled) return;
+    toggle.disabled = true;
+    const before = current.mode;
+    const mode = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try {
+      await commit(latest => {
+        if (latest.preferences.mode !== before) throw Error('Tema berubah di jendela lain. Coba lagi.');
+        return { ...latest, preferences: { ...latest.preferences, mode } };
+      });
+    } catch (error) { toast(error.message); }
+    finally { toggle.disabled = false; }
+  };
   const options = (values, key, content) => Object.entries(values).map(([id, label]) => `<label><input type="radio" name="${key}" value="${id}"><span>${content(id)}</span>${label}</label>`).join('');
   $('#avatar-options').innerHTML = options({ ...AVATARS, initials: 'Inisial', photo: 'Foto' }, 'avatar', pocket);
   $('#accent-options').innerHTML = options(ACCENTS, 'accent', id => `<i data-accent="${id}"></i>`);
@@ -216,7 +238,11 @@ export function renderPersonalization(p, wallets = WALLETS) {
   if (dialog.open && (selected === 'last' || active.some(w=>w.id===selected))) fields.wallet.value = selected;
   previewTheme();
   $('#greeting').textContent = greeting(p.name);
-  for (const el of document.querySelectorAll('.welcome .avatar, .profile-card .avatar')) avatar(el, p);
+  const useMascot = p.avatar === 'smile' && p.mascot !== 'off';
+  $('.welcome .pocket').style.display = useMascot ? 'block' : 'none';
+  $('.profile-picture').hidden = useMascot;
+  if (!useMascot) avatar($('.profile-picture'), p);
+  avatar($('.profile-card .avatar'), p);
   $('#profile-title').textContent = p.name || 'Profil saya';
   const label = key => [...fields[key].options].find(option => option.value === p[key]).text;
   $('#theme-label').textContent = `${ACCENTS[p.accent]} · ${label('mode')}`;
@@ -227,9 +253,10 @@ export function renderPersonalization(p, wallets = WALLETS) {
   const nextLayout = JSON.stringify([p.order, p.hidden]);
   if (nextLayout === layout) return;
   layout = nextLayout;
-  const first = p.order.find(key => !p.hidden.includes(key));
+  const order = displayOrder(p);
+  const first = order.find(key => !p.hidden.includes(key));
   $('.overview-grid').classList.toggle('solo', first !== 'actions');
-  for (const key of p.order) {
+  for (const key of order) {
     const section = sections[key];
     section.hidden = p.hidden.includes(key);
     $(key === 'actions' && key === first ? '.overview-grid' : '#home-sections').append(section);

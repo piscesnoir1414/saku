@@ -10,6 +10,8 @@ import { greeting, editWallet, moveWallet, negativeBalances } from './domain.js'
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const paths = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon: '<path d="M20 14a9 9 0 0 1-10-11A9.2 9.2 0 1 0 20 14Z"/>',
   settings: '<path d="m10 2 4 0 .6 2.6 2.1 1.2 2.6-.7 2 3.5-1.9 2v2.8l1.9 2-2 3.5-2.6-.7-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.7-2-3.5 1.9-2v-2.8l-1.9-2 2-3.5 2.6.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3.5"/>',
   palette: '<path d="M13 2a10 10 0 1 0 0 20q3 0 1-4t4-4c7 0 4-12-5-12Z"/><path stroke-width="3" d="M7 10h.01M11 6.8h.01M16 8h.01"/>',
   chart: '<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V9"/>',
@@ -20,7 +22,7 @@ const paths = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2m4 0h2m-8 3h2"/>',
   'chevron-left': '<path d="m15 6-6 6 6 6"/>',
   'chevron-right': '<path d="m9 6 6 6-6 6"/>',
-  dashboard: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  dashboard: '<path d="M3 10 10.5 3a2.3 2.3 0 0 1 3 0L21 10v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z"/>',
   history: '<path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -148,7 +150,7 @@ async function commit(change, options) {
 }
 
 function transactionRows(records, emptyMessage = 'Belum ada catatan') {
-  if (!records.length) return `<div class="empty-state"><span class="empty-icon">${icon('wallet')}</span><h3>${emptyMessage}</h3><p>Atur saldo awal dompet di atas,<br>lalu catat pemasukan dan pengeluaranmu.</p><button class="button button-secondary" data-add="income">${icon('plus')} Catat pemasukan</button></div>`;
+  if (!records.length) return `<div class="empty-state"><span class="empty-icon">${icon('wallet')}</span><h3>${emptyMessage}</h3><p>Isi saldo awal lewat Pengaturan atau catat pemasukan pertamamu.</p><button class="button button-secondary" data-add="income">${icon('plus')} Catat pemasukan</button></div>`;
   return records.map(record => {
     const income = record.type === 'income';
     const transfer = record.type === 'transfer';
@@ -557,6 +559,41 @@ for (const [id, step] of [['report-prev', -1], ['report-next', 1]]) {
 }
 $('#report-more').onclick = () => { reportLimit += 50; renderReport(); scheduleMoneyFit(); };
 
+// Build a small displacement map at layout time. Only the rim bends the backdrop;
+// text stays on its original pixel grid. Engines without SVG backdrop filters use blur.
+const svgNS='http://www.w3.org/2000/svg';
+function refract(hero,id){
+ if(hero.clientWidth>700 || matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)').matches || !hero.clientWidth || !CSS.supports('backdrop-filter','url(#glass) blur(3px)') || !/Chrome\//.test(navigator.userAgent)){
+   hero.style.removeProperty('--bend');
+   return;
+ }
+ const w=hero.clientWidth,h=hero.clientHeight;
+ let filter=document.getElementById(id);
+ if(!filter){
+  filter=document.createElementNS(svgNS,'filter');filter.id=id;
+  filter.setAttribute('color-interpolation-filters','sRGB');
+  filter.innerHTML='<feImage x="0" y="0" preserveAspectRatio="none" result="rim"/><feDisplacementMap in="SourceGraphic" in2="rim" xChannelSelector="R" yChannelSelector="G" scale="34"/>';
+  document.querySelector('.wallet-art defs').append(filter);
+ }
+ const image=filter.firstElementChild;
+ if(+image.getAttribute('width')!==w || +image.getAttribute('height')!==h){
+  const map=document.createElement('canvas');map.width=w;map.height=h;
+  const ctx=map.getContext('2d'),pixels=ctx.createImageData(w,h);
+  const radius=35;
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+   const dx=x-Math.max(radius,Math.min(w-radius,x)),dy=y-Math.max(radius,Math.min(h-radius,y));
+   const dist=Math.hypot(dx,dy),depth=Math.max(0,radius-dist);
+   const bend=dist && depth<16 ? 108*(1-depth/16)**2/dist : 0;
+   pixels.data[i]=128-dx*bend;pixels.data[i+1]=128-dy*bend;pixels.data[i+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  image.setAttribute('width',w);image.setAttribute('height',h);image.setAttribute('href',map.toDataURL());
+ }
+ hero.style.setProperty('--bend',`blur(3px) url(#${id})`);
+}
+const balanceCard = $('.balance-card');
+if (window.ResizeObserver) new ResizeObserver(() => refract(balanceCard,'balance-rim')).observe(balanceCard);
+
 // Measure the actual text in the available space, with one size for each set.
 let moneyFrame;
 function scheduleMoneyFit() {
@@ -607,7 +644,10 @@ function renderWalletCards(summary) {
   $('#wallet-grid').innerHTML = summary.walletGroups.map(group => {
     const active = group.accounts.filter(account => !account.archived);
     const count = group.id === 'cash' ? 'Tunai' : `${active.length} akun aktif`;
-    return `<button class="wallet-card wallet-group-card ${group.id}" data-wallet-group="${group.id}" aria-label="Buka ${group.name}, saldo ${rupiah(group.balance)}"><span class="wallet-icon">${icon(group.icon)}</span><h3>${group.name}<small>${count}</small></h3><strong data-money class="${group.balance < 0 ? 'negative' : ''}">${rupiah(group.balance)}</strong><span class="wallet-open">Lihat akun ›</span></button>`;
+    return `<button class="wallet-card wallet-group-card ${group.id}" data-wallet-group="${group.id}" aria-label="Buka ${group.name}, ${count}, saldo ${rupiah(group.balance)}">
+      <svg class="mini-wallet" aria-hidden="true" viewBox="0 0 44 38"><use href="#mini-${group.id}"/></svg>
+      <span class="wallet-open">${icon('chevron-right')}</span><h3>${group.name}</h3>
+      <strong data-money class="${group.balance < 0 ? 'negative' : ''}">${rupiah(group.balance)}</strong></button>`;
   }).join('');
 }
 
@@ -695,7 +735,7 @@ function openWalletManager() {
   showWalletDialog('Kelola akun dompet', `<div class="wallet-manager-groups">${WALLET_GROUPS.map(group => {
     const total = summarize(state.transactions,state.openingBalances,state.wallets).walletGroups.find(item=>item.id===group.id);
     return `<button class="wallet-manager-group" data-wallet-group="${group.id}"><span class="wallet-icon">${icon(group.icon)}</span><span><b>${group.name}</b><small>${state.wallets.filter(wallet=>wallet.group===group.id&&!wallet.archived).length} akun aktif</small></span><strong>${rupiah(total.balance)}</strong><span>›</span></button>`;
-  }).join('')}</div>${canMigrateBank() ? `<button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button>` : ''}`);
+  }).join('')}</div><div class="wallet-dialog-actions"><button class="button button-secondary" id="opening-button">Atur saldo awal</button>${canMigrateBank() ? `<button class="text-button" data-migrate-bank>Petakan saldo Bank lama</button>` : ''}</div><p class="muted">Pindah uang antar akun tidak dihitung sebagai pemasukan baru.</p>`);
   walletDialog.dataset.group = '';
 }
 
@@ -801,6 +841,7 @@ $('#settings-migration').onclick=$('#start-wallet-migration').onclick=()=>openWa
 $('#wallet-review').querySelector('#start-wallet-migration').onclick=()=>openWalletMigration();
 walletDialog.addEventListener('click',async event=>{
   const button=event.target.closest('button'); if(!button)return;
+  if(button.id==='opening-button'){walletDialog.close();return openOpeningBalances();}
   if(button.dataset.walletGroup)return openWalletGroup(button.dataset.walletGroup);
   if (button.dataset.walletDetail) return openAccount(button.dataset.walletDetail);
   if (button.dataset.walletHistory) {
@@ -836,7 +877,7 @@ walletDialog.addEventListener('click',async event=>{
 
 function render() {
   renderPersonalization(state.preferences, state.wallets);
-  $('#today-label').textContent = dateLabel(localDate(), {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#today-label').textContent = dateLabel(localDate(), {weekday:'long',day:'numeric',month:'long'});
   const summary = summarize(state.transactions, state.openingBalances, state.wallets);
   setExpression(summary, state.transactions.length, celebration);
   if (!$('#view-ringkasan').hidden || insightDialog.open) renderInsights(summary);
@@ -849,10 +890,17 @@ function render() {
   $('#wallet-review').hidden = !canMigrateBank() || state.walletMigration.status !== 'pending';
   $('#settings-migration').hidden = !canMigrateBank();
   $('#wallet-warning').hidden = !summary.wallets.some(wallet => wallet.balance < 0);
-  $('#balance').textContent = rupiah(summary.balance);
+  const balance = rupiah(summary.balance);
+  const prefix = balance.indexOf('Rp');
+  if (prefix < 0) $('#balance').textContent = balance;
+  else {
+    const currency = document.createElement('span');
+    currency.textContent = balance.slice(0, prefix + 2);
+    $('#balance').replaceChildren(currency, balance.slice(prefix + 2));
+  }
   $('#income-total').textContent = rupiah(summary.income);
   $('#expense-total').textContent = rupiah(summary.expense);
-  $('#expense-footnote').textContent = summary.saved ? `Tabungan tercatat: ${rupiah(summary.saved)}` : 'Termasuk uang yang disisihkan';
+  $('#expense-footnote').textContent = summary.saved ? `Termasuk tabungan ${rupiah(summary.saved)}` : '';
   $('#budget-grid').innerHTML = summary.groups.map(group => {
     const savings = group.id === 'savings';
     const over = !savings && group.remaining < 0;
@@ -872,6 +920,56 @@ function renderActiveReport() {
   else renderReport();
 }
 
+const dock = $('.mobile-nav');
+const dockButtons = [...dock.querySelectorAll('button')];
+const lens = $('.glass-lens');
+function positionLens() {
+  const selected = dock.querySelector('button.active');
+  lens.hidden = !selected;
+  if (selected) lens.style.transform = `translateX(${selected.offsetLeft - dockButtons[0].offsetLeft}px)`;
+}
+window.addEventListener('resize',positionLens);
+// Capture only deliberate horizontal drags. A tap or a keyboard click uses the normal buttons.
+let swipe;
+dock.addEventListener('pointerdown', event => {
+  if (event.button === 0 && event.isPrimary) swipe = {id:event.pointerId, start:event.clientX, y:event.clientY};
+});
+dock.addEventListener('pointermove', event => {
+  if (swipe?.id !== event.pointerId) return;
+  if (swipe.index === undefined && Math.abs(event.clientX - swipe.start) < Math.max(7, Math.abs(event.clientY - swipe.y))) return;
+  dock.setPointerCapture(event.pointerId);
+  dock.classList.add('dragging');
+  lens.hidden = false;
+  const step = (dock.clientWidth - 12) / dockButtons.length;
+  const index = Math.max(0, Math.min(4, (event.clientX - dock.getBoundingClientRect().left - 6) / step - .5));
+  swipe.index = Math.round(index);
+  lens.style.transform = `translateX(${index * step}px)`;
+});
+// A horizontal slide belongs to the dock. A native fling can swallow the next tap in Chromium.
+dock.addEventListener('touchmove',event => {
+  if (swipe?.index !== undefined && event.touches.length === 1 && event.cancelable) event.preventDefault();
+},{passive:false});
+function endSwipe(event) {
+  if (swipe?.id !== event.pointerId) return;
+  const target = dockButtons[swipe.index]?.dataset.view;
+  swipe = null;
+  dock.classList.remove('dragging');
+  if (target && event.type === 'pointerup') changeView(target);
+  else positionLens();
+}
+for (const type of ['pointercancel','pointerup']) dock.addEventListener(type,endSwipe);
+// Touch starts with implicit capture on the tapped child. Moving capture to the dock releases that child.
+dock.addEventListener('lostpointercapture',event => { if (event.target === dock) endSwipe(event); });
+dock.addEventListener('pointerleave',event => { if (!dock.hasPointerCapture(event.pointerId)) endSwipe(event); });
+document.addEventListener('pointermove',event=>{
+  if (document.documentElement.dataset.motion !== 'active') return;
+  const glass = event.target.closest('.balance-card,.quick-actions button,.theme-toggle,.mobile-nav');
+  if (!glass) return;
+  const box = glass.getBoundingClientRect();
+  glass.style.setProperty('--shine-x', `${100*(event.clientX-box.left)/box.width}%`);
+  glass.style.setProperty('--shine-y', `${100*(event.clientY-box.top)/box.height}%`);
+},{passive:true});
+
 function changeView(view) {
   if (!['ringkasan', 'riwayat', 'rekap', 'laporan', 'rencana', 'pengaturan', 'data'].includes(view)) view = 'ringkasan';
   const report = view === 'rekap' || view === 'laporan';
@@ -884,12 +982,14 @@ function changeView(view) {
   }
   $$('.view').forEach(element => { element.hidden = element.id !== `view-${report ? 'rekap' : view}`; });
   $('.topbar .eye').hidden = ['ringkasan','pengaturan'].includes(view);
+  document.body.classList.toggle('on-home',view === 'ringkasan');
   $$('[data-view]').forEach(element => {
     const active = element.dataset.view === (report ? 'laporan' : view === 'data' ? 'pengaturan' : view);
     element.classList.toggle('active', active);
     element.setAttribute('aria-current', active ? 'page' : 'false');
   });
   $('#page-label').textContent = { ringkasan: 'Beranda', riwayat: 'Riwayat', laporan: 'Laporan', rekap: 'Rekap bulanan', rencana: 'Rencana', pengaturan: 'Pengaturan', data: 'Data & backup' }[view];
+  positionLens();
   if (report) {
     $('#monthly-panel').hidden = view !== 'rekap';
     $('#analysis-panel').hidden = view !== 'laporan';
@@ -1272,7 +1372,7 @@ $('#dismiss-wallet-review').onclick = async () => {
   try { await commit(latest => skipLegacyBankMigration(latest)); } catch (error) { toast(error.message); }
 };
 let openingRevision;
-$('#opening-button').onclick = () => {
+function openOpeningBalances() {
   if (!ready) return toast('Penyimpanan belum siap.');
   openingRevision = state.backup.revision;
   $('#opening-fields').innerHTML = state.wallets.filter(wallet=>!wallet.archived).map(wallet => `<label class="field">${escapeHTML(walletLabel(wallet))}<input id="opening-${wallet.id}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Saldo awal ${escapeHTML(walletLabel(wallet))}" value="${state.openingBalances[wallet.id].toLocaleString('id-ID')}"></label>`).join('');
@@ -1280,8 +1380,8 @@ $('#opening-button').onclick = () => {
   $('#opening-hint').textContent = state.transactions.length ? `Sudah ada ${state.transactions.length} catatan. Saldo dompet = saldo awal + pemasukan − pengeluaran ± pindah uang.` : 'Boleh isi 0 untuk dompet yang belum digunakan.';
   $('#opening-error').textContent = '';
   $('#opening-dialog').showModal();
-};
-$('#settings-opening').onclick = () => $('#opening-button').click();
+}
+$('#settings-opening').onclick = openOpeningBalances;
 $('#opening-form').addEventListener('submit', async event => {
   event.preventDefault();
   if ($('#save-opening').disabled) return;
