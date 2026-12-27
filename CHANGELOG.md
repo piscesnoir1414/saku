@@ -1,5 +1,12 @@
 # Riwayat versi Saku
 
+## 1.0.0-rc.1 — 28 Desember 2026 · Kandidat rilis
+
+- Formulir menerima nominal rupiah bulat seperti `12500`, `12.500`, dan `Rp 12.500,00` tanpa mengubah nilainya. Format ambigu, pecahan selain nol, dan tanda minus di luar penyesuaian saldo ditolak dengan pesan di kolom terkait.
+- Kolom nominal wajib menolak isian yang hanya berisi spasi. Untuk menyesuaikan saldo menjadi nol, isi `0`.
+- Pengujian tambahan mencakup nominal setelah dibuka ulang, unduhan dan pemulihan backup JSON di profil terpisah, serta pembaruan aplikasi offline. Format IndexedDB dan backup tetap versi 4.
+- v1.0.0 Stable menunggu hasil uji perangkat fisik dan 7–14 hari pemakaian harian tanpa masalah kritis pada data atau saldo.
+
 ## 0.10.3 — 27 Desember 2026 · Kandidat rilis
 
 - Kolom Nominal dan Nama tetap bisa diketuk ketika ruang formulir menyempit. Tombol Simpan mengikuti akhir formulir dan dialog menyesuaikan ruang yang tersedia ketika keyboard terbuka.

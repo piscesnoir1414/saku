@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.10.3';
+export const APP_VERSION = '1.0.0-rc.1';
 export const DATA_SCHEMA_VERSION = 4;
 export const GOAL_ICONS = ['plant', 'home', 'phone', 'wallet', 'sparkles', 'bank'];
 export const GOAL_COLORS = ['mint', 'gold', 'lilac', 'blue', 'rose'];
@@ -72,6 +72,20 @@ export const MAX_TRANSACTIONS = 50_000;
 export const categoryOf = (id) => CATEGORIES.find(category => category.id === id);
 export const rupiah = (amount) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount).replace(/\u00a0/g, '');
 export const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+export function parseRupiahInput(value, { allowNegative = false, required = false } = {}) {
+  const text = value.trim();
+  if (!text) {
+    if (required) throw new Error('Isi nominal dalam rupiah.');
+    return 0;
+  }
+  const parts = /^([-−])?\s*(?:rp\.?\s*)?(\d+|\d{1,3}(?:\.\d{3})+)(?:,0{1,2})?$/i.exec(text);
+  if (!parts) throw new Error('Gunakan rupiah bulat, misalnya 12500 atau 12.500.');
+  if (parts[1] && !allowNegative) throw new Error('Nominal ini tidak boleh negatif.');
+  const amount = Number(parts[2].replaceAll('.', ''));
+  if (!Number.isSafeInteger(amount) || amount > MAX_AMOUNT) throw new Error('Nominal maksimal Rp1 triliun.');
+  return parts[1] && amount ? -amount : amount;
+}
 
 function validDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

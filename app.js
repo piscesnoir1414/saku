@@ -5,7 +5,7 @@ import { FREQUENCIES, GOAL_COLORS, GOAL_ICONS, advanceSchedule, goalProgress, re
 import { openDatabase, loadState, updateState } from './storage.js';
 import { advancedReport, reportRange, reportCSV, filterWalletRecords, walletFilterMatches } from './domain.js';
 import { renderPersonalization, setupPersonalization, setExpression } from './personalization.js';
-import { greeting, editWallet, moveWallet, negativeBalances } from './domain.js';
+import { greeting, editWallet, moveWallet, negativeBalances, parseRupiahInput } from './domain.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -750,7 +750,7 @@ function openAddWallet(groupID) {
     <button class="button button-primary full-width" type="submit">Simpan akun</button></form>`);
   const form = $('#add-wallet-form');
   form.elements.provider.onchange = () => { const provider=providerOf(form.elements.provider.value); form.elements.name.placeholder=provider?.custom?'Tulis nama penyedia':provider?.name || 'Nama akun'; };
-  form.elements.openingBalance.addEventListener('input', event => formatAmountInput(event.target));
+  setupAmountInput(form.elements.openingBalance);
   form.onsubmit = async event => {
     event.preventDefault();
     const save = form.querySelector('[type=submit]');
@@ -758,17 +758,18 @@ function openAddWallet(groupID) {
     save.disabled = true;
     const provider = form.elements.provider.value;
     const name = form.elements.name.value.trim();
-    const value = Number(form.elements.openingBalance.value.replaceAll('.',''));
     try {
+      const value = parseRupiahInput(form.elements.openingBalance.value);
       await commit(latest => addWallet(latest,{ id:crypto.randomUUID(), group:groupID, provider, name, openingBalance:value }));
       toast('Akun dompet ditambahkan.');
       openWalletGroup(groupID);
-    } catch(error) { form.querySelector('.form-error').textContent=error.message; save.disabled = false; }
+    } catch(error) { form.querySelector('#wallet-form-error').textContent=error.message; save.disabled = false; }
   };
 }
 
 function openWalletAdjustment(id) {
   const wallet = accountOf(id), balance = accountBalance(state,id);
+  const options = {allowNegative:true,required:true};
   showWalletDialog('Sesuaikan saldo', `<form id="adjust-wallet-form"><p class="muted">${escapeHTML(walletLabel(wallet))} · saldo tercatat ${rupiah(balance)}. Isi saldo sebenarnya; selisih akan masuk Riwayat sebagai Penyesuaian saldo tanpa memengaruhi pemasukan, pengeluaran, atau anggaran.</p>
     <label class="field">Saldo sebenarnya<input name="actual" inputmode="numeric" autocomplete="off" value="${balance.toLocaleString('id-ID')}" required></label><p id="adjustment-preview" class="form-hint"></p><p id="wallet-form-error" class="form-error" role="alert"></p><button class="button button-primary full-width" type="submit">Simpan penyesuaian</button></form>`);
   const form = $('#adjust-wallet-form'), input = form.elements.actual;
@@ -778,16 +779,25 @@ function openWalletAdjustment(id) {
     input.dispatchEvent(new Event('input',{bubbles:true}));
     input.focus();
   };
-  const update = () => { const value=Number(input.value.replaceAll('.','')); const delta=value-balance; $('#adjustment-preview').textContent=Number.isSafeInteger(value)?`Penyesuaian: ${delta>0?'+':''}${rupiah(delta)}`:'Masukkan nominal rupiah bulat.'; };
-  input.addEventListener('input',event=>{formatAmountInput(event.target,true);update();}); update();
+  const update = () => {
+    const preview = $('#adjustment-preview');
+    try {
+      const delta = parseRupiahInput(input.value, options) - balance;
+      preview.textContent = `Penyesuaian: ${delta>0?'+':''}${rupiah(delta)}`;
+    } catch { preview.textContent = ''; }
+  };
+  setupAmountInput(input, true);
+  input.addEventListener('input', update); update();
   form.onsubmit = async event => {
     event.preventDefault();
     const save = form.querySelector('[type=submit]');
     if (save.disabled) return;
     save.disabled = true;
-    const actual=Number(input.value.replaceAll('.',''));
-    try { await commit(latest=>adjustWalletBalance(latest,id,actual,{expectedBalance:balance})); toast('Penyesuaian saldo tersimpan di Riwayat.'); openWalletGroup(wallet.group); }
-    catch(error) { form.querySelector('.form-error').textContent=error.message; save.disabled = false; }
+    try {
+      const actual = parseRupiahInput(input.value, options);
+      await commit(latest=>adjustWalletBalance(latest,id,actual,{expectedBalance:balance})); toast('Penyesuaian saldo tersimpan di Riwayat.'); openWalletGroup(wallet.group);
+    }
+    catch(error) { form.querySelector('#wallet-form-error').textContent=error.message; save.disabled = false; }
   };
 }
 
@@ -1067,7 +1077,7 @@ for (const button of $$('[data-plan]')) button.onclick = () => {
 
 let editingGoal = null;
 function openGoal(goal = null) {
-  $('#goal-amount').setCustomValidity('');
+  amountFeedback($('#goal-amount'));
   editingGoal = goal;
   $('#goal-title').textContent = goal ? 'Edit target' : 'Buat target';
   $('#goal-name').value = goal?.name || '';
@@ -1085,7 +1095,7 @@ $('#goal-form').onsubmit = async event => {
   $('#save-goal').disabled = true;
   const form = event.target.elements;
   try {
-    const goal = { id: editingGoal?.id || crypto.randomUUID(), name: $('#goal-name').value, amount: Number($('#goal-amount').value.replaceAll('.', '')), deadline: $('#goal-deadline').value, icon: form.symbol.value, color: form.color.value };
+    const goal = { id: editingGoal?.id || crypto.randomUUID(), name: $('#goal-name').value, amount: parseRupiahInput($('#goal-amount').value, {required:true}), deadline: $('#goal-deadline').value, icon: form.symbol.value, color: form.color.value };
     await commit(latest => {
       if (editingGoal) checkPlan(latest.goals, editingGoal);
       return { ...latest, goals: editingGoal ? latest.goals.map(item => item.id === goal.id ? goal : item) : [...latest.goals, goal] };
@@ -1181,8 +1191,8 @@ let formMode = 'transaction', activeRule = null, openedTransaction = null;
 function openForm(type, record = null, mode = 'transaction') {
   if (!ready) return toast('Penyimpanan belum siap. Muat ulang aplikasi.');
   $('#transaction-form').reset();
-  $('#amount').setCustomValidity('');
-  $('#transfer-fee').setCustomValidity('');
+  amountFeedback($('#amount'));
+  amountFeedback($('#transfer-fee'));
   formMode = mode;
   const schedule = mode === 'schedule', occurrence = mode === 'occurrence';
   activeRule = (schedule || occurrence) && record?.id ? record : null;
@@ -1319,18 +1329,63 @@ for (const id of ['transaction','goal','opening','wallet','settings']) {
 }
 $('#opening-dialog h2').id = 'opening-title';
 $('#opening-dialog').setAttribute('aria-labelledby','opening-title');
-function formatAmountInput(input, allowNegative = false) {
-  const negative = allowNegative && /^\s*-/.test(input.value);
-  const digits = input.value.replace(/\D/g, '');
-  if (digits.length > 13) {
-    input.value = (negative ? '-' : '') + digits;
-    input.setCustomValidity('Nominal terlalu panjang. Masukkan paling banyak Rp1 triliun.');
-    return;
-  }
-  input.setCustomValidity('');
-  input.value = digits ? `${negative ? '-' : ''}${Number(digits).toLocaleString('id-ID')}` : negative ? '-' : '';
+const amountErrors = new WeakMap();
+function amountFeedback(input, message = '') {
+  const hint = amountErrors.get(input);
+  if (hint.textContent !== message) hint.textContent = message;
+  input.setCustomValidity(message);
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
 }
-['amount', 'transfer-fee', 'goal-amount'].forEach(id => $(`#${id}`).addEventListener('input', event => formatAmountInput(event.target)));
+function setupAmountInput(input, allowNegative = false) {
+  const hint = document.createElement('p');
+  hint.id = `${input.id || input.name}-rupiah-error`;
+  hint.className = 'form-error';
+  hint.setAttribute('aria-live', 'polite');
+  input.closest('.field').after(hint);
+  input.setAttribute('aria-describedby', hint.id);
+  amountErrors.set(input, hint);
+  const options = {allowNegative,required:input.required};
+  let before;
+  const formattedAmount = (amount, text) => {
+    if (!text.trim()) return '';
+    return allowNegative && /^[-−]/.test(text.trim()) && amount === 0 ? '-0' : amount.toLocaleString('id-ID');
+  };
+  input.addEventListener('beforeinput', () => { before = input.value; });
+  input.addEventListener('input', event => {
+    const previous = before;
+    before = undefined;
+    if (event.isComposing) return;
+    const text = input.value;
+    // Let ordinary edits shift existing grouping separators. Validate pasted text as entered.
+    const editingDigits = (event.inputType === 'insertText' && /^\d$/.test(event.data)) || event.inputType?.startsWith('delete');
+    const regroup = editingDigits && previous !== undefined &&
+      /^-?(?:\d*|\d{1,3}(?:\.\d{3})+)$/.test(previous) && /^-?[\d.]*$/.test(text);
+    try {
+      const value = regroup ? text.replaceAll('.', '') : text;
+      const amount = parseRupiahInput(value, options);
+      // Keep currency prefixes and fractional zeros intact until the edit is finished.
+      const formatted = /^-?[\d.]*$/.test(text) ? formattedAmount(amount, value) : text;
+      if (text !== formatted) {
+        let trailingDigits = regroup ? text.slice(input.selectionStart).replace(/\D/g, '').length : 0;
+        let caret = formatted.length;
+        while (caret > 0 && trailingDigits) if (/\d/.test(formatted[--caret])) trailingDigits--;
+        if (event.inputType === 'deleteContentBackward' && formatted === previous && formatted[caret - 1] === '.') caret--;
+        input.value = formatted;
+        input.setSelectionRange(caret, caret);
+      }
+      amountFeedback(input);
+    } catch (error) { amountFeedback(input, error.message); }
+  });
+  input.addEventListener('blur', () => {
+    before = undefined;
+    try {
+      input.value = formattedAmount(parseRupiahInput(input.value, options), input.value);
+      amountFeedback(input);
+    } catch (error) { amountFeedback(input, error.message); }
+  });
+}
+['amount', 'transfer-fee', 'goal-amount'].forEach(id => setupAmountInput($(`#${id}`)));
 $('#category').addEventListener('change', updateHint);
 $('#transaction-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -1341,7 +1396,7 @@ $('#transaction-form').addEventListener('submit', async event => {
     const openedID = editingId;
     const original = openedTransaction;
     const goalId = !$('#target-goal').disabled && $('#target-goal').value || undefined;
-    const record = validateTransaction({ id: editingId || crypto.randomUUID(), type: formType, amount: Number($('#amount').value.replace(/\./g, '')), wallet: $('#wallet').value, toWallet: $('#to-wallet').value, fee: Number($('#transfer-fee').value.replace(/\./g, '')), date: $('#date').value, source: $('#source').value, category: $('#category').value, note: $('#note').value, createdAt: original?.createdAt ?? Date.now(), goalId }, state.wallets);
+    const record = validateTransaction({ id: editingId || crypto.randomUUID(), type: formType, amount: parseRupiahInput($('#amount').value, {required:true}), wallet: $('#wallet').value, toWallet: $('#to-wallet').value, fee: formType === 'transfer' ? parseRupiahInput($('#transfer-fee').value) : 0, date: $('#date').value, source: $('#source').value, category: $('#category').value, note: $('#note').value, createdAt: original?.createdAt ?? Date.now(), goalId }, state.wallets);
     const rule = activeRule, mode = formMode;
     let similar;
     if (mode === 'transaction' && !editingId) {
@@ -1403,7 +1458,7 @@ function openOpeningBalances() {
   if (!ready) return toast('Penyimpanan belum siap.');
   openingRevision = state.backup.revision;
   $('#opening-fields').innerHTML = state.wallets.filter(wallet=>!wallet.archived).map(wallet => `<label class="field">${escapeHTML(walletLabel(wallet))}<input id="opening-${wallet.id}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Saldo awal ${escapeHTML(walletLabel(wallet))}" value="${state.openingBalances[wallet.id].toLocaleString('id-ID')}"></label>`).join('');
-  $$('#opening-fields input').forEach(input => input.addEventListener('input', () => formatAmountInput(input)));
+  $$('#opening-fields input').forEach(input => setupAmountInput(input));
   $('#opening-hint').textContent = state.transactions.length ? `Sudah ada ${state.transactions.length} catatan. Saldo dompet = saldo awal + pemasukan − pengeluaran ± pindah uang.` : 'Boleh isi 0 untuk dompet yang belum digunakan.';
   $('#opening-error').textContent = '';
   $('#opening-dialog').showModal();
@@ -1415,7 +1470,7 @@ $('#opening-form').addEventListener('submit', async event => {
   $('#save-opening').disabled = true;
   $('#opening-error').textContent = '';
   try {
-    const openingBalances = validateOpeningBalances(Object.fromEntries(state.wallets.map(wallet => [wallet.id, $(`#opening-${wallet.id}`) ? Number($(`#opening-${wallet.id}`).value.replace(/\./g, '')) : state.openingBalances[wallet.id]])), state.wallets);
+    const openingBalances = validateOpeningBalances(Object.fromEntries(state.wallets.map(wallet => [wallet.id, $(`#opening-${wallet.id}`) ? parseRupiahInput($(`#opening-${wallet.id}`).value) : state.openingBalances[wallet.id]])), state.wallets);
     await commit(latest => {
       checkPreview(latest, openingRevision);
       return { ...latest, openingBalances };
